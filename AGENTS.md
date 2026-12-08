@@ -547,6 +547,9 @@ no Asaas (D & E Camisaria Ltda e dois "TESTE CRM 2.0 - APAGAR").
 - **Layout de proposta:** precisa parecer profissional; fonte Zen Dots
   para o logo Hyperview onde o sistema de geração suportar (o gerador de
   PDF do Worker usa Helvetica e reproduz o tema aprovado estruturalmente).
+  O app já carregava Zen Dots no logo; a página pública `/p/:token`
+  passou a carregar Zen Dots do Google Fonts em 08/12/2026 (o PDF
+  continua em Helvetica — o gerador não embute fontes).
 - **Mensagem de WhatsApp para o cliente** fica separada, pronta para
   copiar — nunca dentro do PDF da proposta/fatura.
 - **Banco (contratos/faturas):** Banco 461 – Asaas I.P S.A, Agência 0001,
