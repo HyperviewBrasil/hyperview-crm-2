@@ -73,12 +73,14 @@ deploy/
   upload_app.py            ← sobe app/index.html para o KV via POST /upload
   schema.sql               ← schema do D1 (tabelas do CRM)
   schema-corrections.md    ← notas de correções aplicadas ao schema
-  smoke_test.js            ← testes contra o Worker local (77 testes)
+  smoke_test.js            ← testes contra o Worker local (143 testes)
   worker.test.mjs          ← testes unitários do Worker
   d1_migrate_deleted_at.py ← exemplo de migração D1 via API (coluna deleted_at)
   update_asaas_webhook_events.py ← utilitário (descobriu que o Asaas não tem
                              eventos de cliente — ver §8)
   infra.json               ← ids da infra (account, D1, KV) — sem segredos
+  INFRA-SETUP.md           ← guia completo de infra: como criar D1 e KV
+                             do zero (recriar tudo ou auditar o que existe)
   admin_token.txt          ← NÃO ESTÁ NO GIT: token do /admin/* (modo 600)
 lib/
   pdf.js                   ← motor de PDF (contrato + proposta, tema ABNT)
@@ -102,7 +104,7 @@ webhooks/                  ← receptores de webhook (Workers separados)
    `app/index.html` ou `lib/*.js`.
 2. **Build:** `python3 deploy/build.py` — gera `deploy/worker.js` e barra
    se passar do teto (ver §12).
-3. **Teste:** `node deploy/smoke_test.js` — tem que dar **118/118 PASS**
+3. **Teste:** `node deploy/smoke_test.js` — tem que dar **143/143 PASS**
    antes de qualquer deploy. Se adicionar comportamento, adicione testes.
 4. **Deploy do Worker:** `python3 deploy/deploy_worker.py` (preserva os
    bindings e verifica no final).
@@ -161,7 +163,19 @@ webhooks/                  ← receptores de webhook (Workers separados)
   topo e no fim; mobile-first (tabelas com rolagem horizontal, card do
   cliente empilha no celular). Usa o mesmo `hvBuildProposalModel` do
   PDF — valores idênticos; sem dados bancários e sem detalhar custos de
-  viagem. **Armadilha corrigida em 08/12/2026:** a primeira versão da
+  viagem. **Menu Compartilhar + botão Aprovar (08/12/2026):** no topo,
+  ao lado de "Baixar PDF", há **Compartilhar** (abre um menu com
+  WhatsApp — `wa.me` com o texto da proposta pronto + o link público —,
+  E-mail — `mailto:` com assunto e corpo prontos, abre o app de e-mail
+  do cliente; NÃO há envio pelo servidor na página pública — e
+  **Copiar link** — clipboard API com fallback; o menu é folha inferior
+  no celular e dropdown no desktop, e fecha ao tocar fora, ao escolher
+  uma opção ou com Esc) e **Aprovar proposta** (verde): chama
+  `POST /p/:token/approve`, e em caso de sucesso baixa o PDF
+  automaticamente e vira "✓ Proposta aprovada" (desabilitado); em caso
+  de erro mostra a mensagem na página sem baixar nada. Se a proposta
+  já estiver Aprovada ao carregar, o botão já nasce no estado aprovado.
+  A aprovação **não cria contrato** — só muda o status para Aprovado. **Armadilha corrigida em 08/12/2026:** a primeira versão da
   página usava `it.product/it.quantity/it.daily_rate` (campos que não
   existem no modelo — o modelo tem `name/qty/daily/total`) e
   renderizava "undefined" na tabela de itens.
@@ -260,6 +274,7 @@ GET  /api/proposals | POST /api/proposals | GET/PUT/DELETE /api/proposals/:id
 GET  /api/proposals/:id/pdf | POST /api/proposals/:id/send-email
 GET  /api/proposals/:id/public-link | POST /api/proposals/:id/public-link/regenerate
 GET  /p/:token (página pública da proposta, sem auth) | GET /p/:token/pdf (PDF público, sem auth)
+POST /p/:token/approve (aprova a proposta — só Enviado; Aprovado idempotente; Rascunho/Arquivado → 409; sem auth; não cria contrato)
 GET  /public/desenho-tecnico-hypertalk.jpg (JPEG do desenho técnico do KV, sem auth; 404 sem a imagem no KV)
 GET  /api/contracts | POST /api/contracts | GET/PUT/DELETE /api/contracts/:id
 GET  /api/contracts/:id/pdf | GET /api/contracts/:id/preview
@@ -482,9 +497,12 @@ no Asaas (D & E Camisaria Ltda e dois "TESTE CRM 2.0 - APAGAR").
   `esbuild --minify` (desde 08/12/2026 — antes era só
   `--minify-whitespace`; a troca foi validada com o smoke test 96/96 e
   liberou ~21 KiB: 122.593 → 100.744 bytes). Em 08/12/2026 o Worker
-  estava em **113,3 KiB** (115.985 bytes) com o endpoint de e-mail, o
-  link público e a página pública redesenhada — folga de ~7 KiB até o
-  gate. Se estourar, a saída é remover código ou comprimir mais, nunca
+  estava em **118,1 KiB** (120.969 bytes) com o endpoint de e-mail, o
+  link público, a página pública redesenhada, o menu Compartilhar e o
+  botão Aprovar — folga de só ~1,9 KiB até o gate. **Futuras adições
+  exigirão cortes** (menu + aprovar custaram ~5 KiB; o CSS dos botões de
+  ação já foi compactado compartilhando a base em `.actions button`).
+  Se estourar, a saída é remover código ou comprimir mais, nunca
   "dar um jeito" subindo em pedaços pelo CLI.
 - **O código vai dentro de um template literal (crases)** no snippet JS
   passado ao CLI — aspas e quebras de linha não precisam de escape dentro
@@ -522,7 +540,7 @@ no Asaas (D & E Camisaria Ltda e dois "TESTE CRM 2.0 - APAGAR").
 
 ## 12. Testes
 
-- `node deploy/smoke_test.js` — **130 testes, todos precisam passar**
+- `node deploy/smoke_test.js` — **143 testes, todos precisam passar**
   antes do deploy. Cobre rotas, PDFs, webhooks (incl. eventos de cliente),
   reconciliação de exclusão/restauração, auth do endpoint admin, sync
   manual, envio de e-mail da proposta (503 sem SEB, 400/404/401, anexo
@@ -533,7 +551,12 @@ no Asaas (D & E Camisaria Ltda e dois "TESTE CRM 2.0 - APAGAR").
   "undefined", pagamento 50/50 com texto padrão, validade,
   especificações, Baixar PDF no topo e no fim — e **rota pública da
   imagem**: 200 + image/jpeg com o JPEG do KV, 404 sem ele, nota na
-  página quando falta a imagem). O `ALTER TABLE clients ADD COLUMN deleted_at` do teste é
+  página quando falta a imagem — e **menu Compartilhar + aprovar**:
+  página traz Compartilhar (wa.me com o link público, mailto com o
+  assunto, Copiar link) e o botão Aprovar; aprovar Enviado → 200 +
+  status Aprovado no banco + segunda chamada idempotente; token
+  inválido → 404; Rascunho → 409; Arquivada → 409; página de proposta
+  aprovada mostra o estado aprovado). O `ALTER TABLE clients ADD COLUMN deleted_at` do teste é
   tolerante (roda mesmo se a coluna já existir).
 - `node deploy/worker.test.mjs` — testes unitários do Worker.
 - **Teste ao vivo depois do deploy:** crie uma proposta de teste, baixe
@@ -619,38 +642,42 @@ clientes por reconciliação a cada 5 min (cron `sync-clientes-asaas`);
 sync manual; consulta de CNPJ; acerto entre sócios; faturas/NFS-e com a
 regra de 2027.
 
-**Página pública redesenhada (08/12/2026, noite — testada localmente,
-ainda NÃO publicada):** `GET /p/:token` agora espelha o template
-aprovado do PDF (§10), seção por seção, na mesma ordem — cabeçalho
-clean, card do cliente, SOBRE O PROJETO, itens + resumo, pagamento
-50/50, unifilas, validade, anexo com a imagem oficial do desenho
-técnico (rota pública `GET /public/desenho-tecnico-hypertalk.jpg`, sem
-auth, direto do KV; sem a imagem, a página mostra só uma nota) e as
-especificações + observações. Usa o mesmo `hvBuildProposalModel` do
-PDF. Corrigido um bug da primeira versão da página: a tabela de itens
-renderizava "undefined" (usava `it.product/it.quantity/it.daily_rate`,
-que não existem no modelo). Build **115.985 bytes (113,3 KiB)**,
-`smoke_test.js` **130/130 PASS** (+12 testes: ordem das seções,
-item com nome, imagem 200/404, PDF público intacto) e validação ponta
-a ponta com proposta espelhando a Greenew (R$ 32.040,00) — 14/14
-checagens, página + imagem + PDF. **Falta publicar o Worker (chat
-principal) — o frontend não muda. E-mail real ainda NÃO funciona:
-faltam Workers Paid, o binding SEB e o domínio remetente onboardado
-(ver §8).**
+**Página pública redesenhada (08/12/2026, noite — PUBLICADA e verificada
+ao vivo):** `GET /p/:token` espelha o template aprovado do PDF (§10),
+seção por seção, na mesma ordem — cabeçalho clean, card do cliente,
+SOBRE O PROJETO, itens + resumo, pagamento 50/50, unifilas, validade,
+anexo com a imagem oficial do desenho técnico (rota pública
+`GET /public/desenho-tecnico-hypertalk.jpg`, sem auth, direto do KV; sem
+a imagem, a página mostra só uma nota) e as especificações +
+observações. Usa o mesmo `hvBuildProposalModel` do PDF. Corrigido um bug
+da primeira versão da página: a tabela de itens renderizava "undefined"
+(usava `it.product/it.quantity/it.daily_rate`, que não existem no
+modelo). Build **115.985 bytes (113,3 KiB)**, `smoke_test.js` **130/130
+PASS** (+12 testes) e verificação ao vivo na PROP-2026-0001 (página 200
+com todas as seções na ordem, imagem 200 com JPEG válido, PDF 200
+inalterado). GitHub: commit `47ac5aaf`.
+
+**Menu Compartilhar + botão Aprovar na página pública (08/12/2026,
+noite — PUBLICADO e verificado ao vivo):** botão "Compartilhar" no topo
+(WhatsApp via `wa.me` com o texto pronto + link público, E-mail via
+`mailto:`, Copiar link com fallback; folha inferior no celular, dropdown
+no desktop) e botão "Aprovar proposta" que chama
+`POST /p/:token/approve` (só Enviado; Aprovado idempotente;
+Rascunho/Arquivado → 409) e baixa o PDF automaticamente em caso de
+sucesso. Não cria contrato e não há envio de e-mail pelo servidor na
+página pública (vetor de abuso). Build **120.969 bytes (118,1 KiB)**,
+`smoke_test.js` **143/143 PASS** (+13 testes) e verificação ao vivo na
+PROP-2026-0001 (página com menu + estado aprovado, `POST /p/:token/approve`
+200 `{"ok":true,"status":"Aprovado","already":true}`, token inválido 404,
+PDF 200). **Atenção:** o POST de aprovar ao vivo levou ~51 s numa
+chamada logo após o deploy (e uma anterior estourou o timeout de 30 s
+do curl) — pode ser cold start; observar a latência. **Folga de só
+~1,9 KiB até o gate de 120 KiB (ver §11).**
 
 **Pendente / roadmap:**
 
-- Publicar o Worker com o template aprovado da proposta (§10), o
-  endpoint de e-mail, o link público, a página pública redesenhada e o
-  frontend redesenhado, subir a imagem do desenho técnico ao KV
-  (`python3 deploy/upload_tech_image.py`) e subir as mudanças ao GitHub
-  — deploy e upload só rodam no chat principal (ver §11). Worker em
-  113,3 KiB (gate 120 KiB) depois do `--minify` total — folga de ~7 KiB.
-  **Atenção na publicação:** o banco de produção ainda não tem a coluna
-  `proposals.public_token` — a migração é preguiçosa no Worker (primeira
-  criação de proposta ou primeiro acesso ao link público cria a coluna);
-  nenhum passo manual é necessário, mas confira o link público da
-  PROP-2026-0001 ao vivo depois do deploy.
+- E-mail real (Workers Paid, binding SEB, domínio remetente onboardado —
+  ver §8).
 - Trocar as senhas iniciais `daniel`/`natan` (ver §14).
 - Domínio próprio: `crm.expert360.com.br` já aponta para o Worker
   (verificado 08/12/2026 — devolve o 401 do próprio CRM); o

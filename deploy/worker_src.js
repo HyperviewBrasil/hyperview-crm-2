@@ -694,6 +694,15 @@ async function publicProposalPage(req, params, url) {
   var obsLis = "";
   for (var o = 0; o < HV_TECH_OBS.length; o++) obsLis += "<li>" + escHtml(HV_TECH_OBS[o]) + "</li>";
   var pdfUrl = url.origin + "/p/" + escHtml(params.token) + "/pdf";
+  /* Compartilhar (menu da página pública): WhatsApp (wa.me, sem número —
+   * o usuário escolhe o contato) e E-mail (mailto:, abre o app de e-mail
+   * do cliente — NÃO há envio pelo servidor na página pública, para não
+   * virar vetor de abuso). Texto pronto com o resumo 50/50 + link público. */
+  var pageUrl = url.origin + "/p/" + params.token;
+  var shareText = "Proposta Comercial " + m.propCode + " — Hyperview\nCliente: " + m.client.name + "\nEvento: " + m.venue + " — " + hvFmtDate(m.startDate) + " a " + hvFmtDate(m.endDate) + "\nTotal: " + fmtBRL(m.total) + " (50% na reserva: " + fmtBRL(m.parcel1) + ")\nValidade: " + (m.validUntil || "a combinar") + "\nVer proposta: " + pageUrl;
+  var waUrl = "https://wa.me/?text=" + encodeURIComponent(shareText);
+  var mailUrl = "mailto:?subject=" + encodeURIComponent("Proposta Comercial " + m.propCode + " — Hyperview") + "&body=" + encodeURIComponent(shareText);
+  var isApproved = p.status === "Aprovado";
   var html = "<!DOCTYPE html><html lang=\"pt-BR\"><head><meta charset=\"utf-8\">"
     + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
     + "<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">"
@@ -748,8 +757,35 @@ async function publicProposalPage(req, params, url) {
     + ".obs-box ul{margin:6px 0 0;padding-left:18px}"
     + ".obs-box li{font-size:14px;line-height:1.55;margin-bottom:6px}"
     + "footer{margin-top:32px;border-top:1px solid #e5e7eb;padding-top:12px;font-size:12px;color:#6b7280;text-align:center}"
+    + ".actions{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}"
+    + ".actions .btn{flex:1;margin:0;min-width:120px}"
+    + ".actions button{flex:1;font-weight:700;font-size:15px;padding:13px 12px;border-radius:8px;cursor:pointer}"
+    + ".btn-share{min-width:110px;background:#fff;color:#17233f;border:1.5px solid #17233f}"
+    + ".btn-approve{min-width:140px;background:#14803d;color:#fff;border:0}"
+    + ".btn-approve.approved{background:#e5e7eb;color:#14803d;cursor:default}"
+    + ".actions-wrap{position:relative}"
+    + ".share-menu{display:none;position:absolute;top:calc(100% + 6px);right:0;min-width:220px;background:#fff;border:1px solid #e3e3e8;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px;z-index:20}"
+    + ".share-menu.open{display:block}"
+    + ".share-opt{display:block;width:100%;box-sizing:border-box;text-align:left;background:none;border:0;color:#1f2937;text-decoration:none;font-size:15px;font-weight:600;padding:12px 14px;border-radius:8px;cursor:pointer}"
+    + ".share-opt:hover{background:#f4f4f5}"
+    + ".approve-msg{margin:10px 0 0;padding:10px 12px;border-radius:8px;font-size:14px}"
+    + ".approve-msg.ok{background:#e8f7ee;color:#0d5c28}"
+    + ".approve-msg.err{background:#fdecec;color:#991b1b}"
+    + "@media (max-width:560px){.share-menu{position:fixed;left:0;right:0;bottom:0;top:auto;min-width:0;border-radius:14px 14px 0 0;padding:10px 10px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px rgba(0,0,0,.2)}}"
     + "</style></head><body><div class=\"page\">"
+    + "<div class=\"actions-wrap\"><div class=\"actions\">"
     + "<a class=\"btn\" href=\"" + pdfUrl + "\">Baixar PDF da proposta</a>"
+    + "<button type=\"button\" class=\"btn-share\" id=\"shareBtn\">Compartilhar</button>"
+    + (isApproved
+      ? "<button type=\"button\" class=\"btn-approve approved\" disabled>✓ Proposta aprovada</button>"
+      : "<button type=\"button\" class=\"btn-approve\" id=\"approveBtn\">Aprovar proposta</button>")
+    + "</div>"
+    + "<div class=\"share-menu\" id=\"shareMenu\">"
+    + "<a class=\"share-opt\" href=\"" + escHtml(waUrl) + "\" target=\"_blank\" rel=\"noopener\">WhatsApp</a>"
+    + "<a class=\"share-opt\" href=\"" + escHtml(mailUrl) + "\">E-mail</a>"
+    + "<button type=\"button\" class=\"share-opt\" id=\"copyLinkBtn\">Copiar link</button>"
+    + "</div></div>"
+    + "<div class=\"approve-msg\" id=\"approveMsg\" hidden></div>"
     + "<header><div class=\"head-row\"><div><div class=\"logo\">hyperview</div><div class=\"logo-sub\">MARKETING E EVENTOS</div></div>"
     + "<div class=\"head-right\"><div class=\"doc-title\">PROPOSTA COMERCIAL</div><div class=\"doc-meta\">CÓDIGO " + escHtml(m.propCode) + " &nbsp;·&nbsp; DATA " + hvFmtDate(m.emission) + "</div></div></div>"
     + "<hr class=\"rule\">"
@@ -779,6 +815,28 @@ async function publicProposalPage(req, params, url) {
     + "<div class=\"obs-box\"><div class=\"titlebar\">OBSERVAÇÕES IMPORTANTES</div><ul>" + obsLis + "</ul></div>"
     + "<a class=\"btn\" href=\"" + pdfUrl + "\">Baixar PDF da proposta</a>"
     + "<footer>Hyperview Marketing e Eventos · CNPJ 49.904.720/0001-70<br>contato@hyperview.com.br · (21) 98729-6134 · www.hyperview.com.br</footer>"
+    + "<script>(function(){"
+    + "var menu=document.getElementById('shareMenu'),sb=document.getElementById('shareBtn');"
+    + "function closeMenu(){if(menu)menu.classList.remove('open');}"
+    + "if(sb&&menu){sb.addEventListener('click',function(e){e.stopPropagation();menu.classList.toggle('open');});"
+    + "menu.addEventListener('click',function(e){if(e.target.closest('a,button'))closeMenu();});"
+    + "document.addEventListener('click',function(e){if(!menu.contains(e.target)&&e.target!==sb)closeMenu();});"
+    + "document.addEventListener('keydown',function(e){if(e.key==='Escape')closeMenu();});}"
+    + "var cp=document.getElementById('copyLinkBtn');"
+    + "if(cp){cp.addEventListener('click',function(){var u=window.location.href.split('?')[0].split('#')[0];"
+    + "function done(){cp.textContent='Link copiado!';setTimeout(function(){cp.textContent='Copiar link';},2000);}"
+    + "function fb(){var t=document.createElement('textarea');t.value=u;document.body.appendChild(t);t.select();try{document.execCommand('copy');done();}catch(e){window.prompt('Copie o link:',u);}t.remove();}"
+    + "if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(done,function(){fb();});}else{fb();}"
+    + "});}"
+    + "var ab=document.getElementById('approveBtn'),am=document.getElementById('approveMsg');"
+    + "if(ab){ab.addEventListener('click',async function(){ab.disabled=true;ab.textContent='Aprovando...';"
+    + "try{var r=await fetch('approve',{method:'POST'});var d=await r.json();if(!r.ok)throw new Error(d.error||'Não foi possível aprovar a proposta.');"
+    + "ab.textContent='✓ Proposta aprovada';ab.classList.add('approved');"
+    + "if(am){am.hidden=false;am.textContent='Proposta aprovada! O PDF está sendo baixado.';am.className='approve-msg ok';}"
+    + "var a=document.createElement('a');a.href='pdf';a.setAttribute('download','');document.body.appendChild(a);a.click();a.remove();}"
+    + "catch(e){ab.disabled=false;ab.textContent='Aprovar proposta';if(am){am.hidden=false;am.textContent=e.message;am.className='approve-msg err';}}"
+    + "});}"
+    + "})();</script>"
     + "</div></body></html>";
   return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 }
@@ -793,6 +851,20 @@ async function publicProposalPdf(req, params) {
       "Cache-Control": "no-store",
     },
   });
+}
+
+/* Aprovação pública da proposta: POST /p/:token/approve (sem auth).
+ * Só aprova proposta Enviado; Aprovado é idempotente (already:true);
+ * Rascunho/Arquivado → 409; token inválido → 404. Não cria contrato —
+ * só muda o status, como no CRM. */
+async function approvePublicProposal(req, params) {
+  await ensurePublicTokenCol();
+  var p = await qOne("SELECT * FROM proposals WHERE public_token = ?", params.token);
+  if (!p) throw new HttpErr(404, "Proposta não encontrada");
+  if (p.status === "Aprovado") return { ok: true, status: "Aprovado", already: true };
+  if (p.status !== "Enviado") throw new HttpErr(409, "Esta proposta não pode ser aprovada (status atual: " + p.status + ")");
+  await qRun("UPDATE proposals SET status = 'Aprovado' WHERE id = ? AND status = 'Enviado'", p.id);
+  return { ok: true, status: "Aprovado", already: false };
 }
 
 /* Desenho técnico do HyperTalk (JPEG do KV, mesma imagem do anexo do
@@ -1784,6 +1856,10 @@ async function handle(request) {
       return withCors(await publicTechImage(), request, url);
     }
     if (path.startsWith("/p/")) {
+      if (request.method === "POST") {
+        var mAp = match(path, "/p/:token/approve");
+        if (mAp) return withCors(j(await approvePublicProposal(request, mAp)), request, url);
+      }
       if (request.method === "GET") {
         var mPdf = match(path, "/p/:token/pdf");
         if (mPdf) return withCors(await publicProposalPdf(request, mPdf), request, url);

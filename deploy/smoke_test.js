@@ -276,6 +276,37 @@ function eq(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
   const pubArcPdf = await call("GET", "/p/" + newToken + "/pdf");
   check("PDF público de arquivada → 404", pubArcPdf.status === 404);
 
+  // --- menu Compartilhar + botão Aprovar na página pública (POST /p/:token/approve)
+  const pAp = await call("POST", "/api/proposals", { token, body: { client_id: clientId, start_date: "2027-04-10", end_date: "2027-04-11", items: [{ product: "HyperTalk", days: 2, daily_rate: 12900 }], total_value: 25800 } });
+  check("proposta para aprovar criada", pAp.status === 201, pAp.status + "");
+  const pubAp = await call("GET", "/api/proposals/" + pAp.json.id + "/public-link", { token });
+  const apToken = pubAp.json.url.split("/p/")[1];
+  const apPage = await call("GET", "/p/" + apToken);
+  check("página pública tem menu Compartilhar (WhatsApp/E-mail/Copiar link)", apPage.text.indexOf("Compartilhar") !== -1 && apPage.text.indexOf("wa.me/?text=") !== -1 && apPage.text.indexOf("mailto:?subject=") !== -1 && apPage.text.indexOf("Copiar link") !== -1, apPage.text.slice(0, 200));
+  check("menu Compartilhar traz wa.me com o link público", apPage.text.indexOf(encodeURIComponent(pubAp.json.url)) !== -1, "");
+  check("menu Compartilhar traz mailto com assunto da proposta", apPage.text.indexOf(encodeURIComponent("Proposta Comercial " + pAp.json.code)) !== -1, "");
+  check("página pública tem botão Aprovar proposta", apPage.text.indexOf("Aprovar proposta") !== -1 && apPage.text.indexOf("id=\"approveBtn\"") !== -1);
+  const apBad = await call("POST", "/p/00000000000000000000000000000000/approve");
+  check("aprovar token inválido → 404", apBad.status === 404, apBad.status + "");
+  const ap1 = await call("POST", "/p/" + apToken + "/approve");
+  check("aprovar Enviado → 200 + status Aprovado", ap1.status === 200 && ap1.json && ap1.json.ok === true && ap1.json.status === "Aprovado" && ap1.json.already === false, ap1.status + " " + ap1.text.slice(0, 120));
+  const apGet = await call("GET", "/api/proposals/" + pAp.json.id, { token });
+  check("proposta aprovada lê status Aprovado no CRM", apGet.status === 200 && apGet.json && apGet.json.status === "Aprovado", apGet.status + " " + apGet.text.slice(0, 120));
+  const ap2 = await call("POST", "/p/" + apToken + "/approve");
+  check("aprovar de novo → 200 idempotente (already)", ap2.status === 200 && ap2.json && ap2.json.already === true && ap2.json.status === "Aprovado", ap2.status + " " + ap2.text.slice(0, 120));
+  const apPageOk = await call("GET", "/p/" + apToken);
+  check("página de proposta aprovada mostra estado aprovado", apPageOk.text.indexOf("Proposta aprovada") !== -1 && apPageOk.text.indexOf("id=\"approveBtn\"") === -1, "");
+  // Rascunho → 409; Arquivada → 409.
+  const pDr = await call("POST", "/api/proposals", { token, body: { client_id: clientId, start_date: "2027-05-01", end_date: "2027-05-01", status: "Rascunho", items: [{ product: "HyperBox", days: 1, daily_rate: 4500 }], total_value: 4500 } });
+  check("proposta Rascunho criada", pDr.status === 201, pDr.status + "");
+  const pubDr = await call("GET", "/api/proposals/" + pDr.json.id + "/public-link", { token });
+  const drToken = pubDr.json.url.split("/p/")[1];
+  const apDr = await call("POST", "/p/" + drToken + "/approve");
+  check("aprovar Rascunho → 409", apDr.status === 409, apDr.status + " " + apDr.text.slice(0, 120));
+  await call("DELETE", "/api/proposals/" + pDr.json.id, { token });
+  const apDrArc = await call("POST", "/p/" + drToken + "/approve");
+  check("aprovar Arquivada → 409", apDrArc.status === 409, apDrArc.status + " " + apDrArc.text.slice(0, 120));
+
   const c1 = await call("POST", "/api/contracts", { token, body: { client_id: clientId, proposal_id: p26.json.id, contract_value: 25800, tax_value: 900, status: "Concluído", items: [{ product: "HyperTalk", days: 2, daily_rate: 12900 }] } });
   const c2 = await call("POST", "/api/contracts", { token, body: { client_id: clientId, proposal_id: p27.json.id, contract_value: 25800, tax_value: 600, status: "Concluído", items: [{ product: "HyperTalk", days: 2, daily_rate: 12900 }] } });
   check("contratos criados com tax_value", c1.status === 201 && c2.status === 201, c1.status + "/" + c2.status + " " + (c1.text || "").slice(0, 120));
