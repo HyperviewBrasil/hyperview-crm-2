@@ -1,0 +1,311 @@
+// Smoke test do HyperCRM 2.0 Worker (deploy/worker.js) com D1/KV stubados.
+//
+// D1 real em memória via node:sqlite (Node >= 24): aplica deploy/schema.sql
+// + as colunas/tabelas da revisão fiscal (contracts.tax_value,
+// fiscal_documents). O Worker é carregado com require() após definir os
+// globais (DB, CRM_KV, ADMIN_TOKEN, addEventListener) e exercitado via
+// Request/Response como no runtime do Cloudflare.
+//
+// Uso: node deploy/smoke_test.js
+// Saída: PASS/FAIL por caso + resumo; exit 1 se algum caso falhar.
+"use strict";
+
+const fs = require("fs");
+const path = require("path");
+const crypto = require("crypto");
+const { DatabaseSync } = require("node:sqlite");
+
+const BASE = path.dirname(path.dirname(path.resolve(__filename)));
+const DEPLOY = path.join(BASE, "deploy");
+
+// ---------------------------------------------------------------- D1 stub
+const db = new DatabaseSync(":memory:");
+db.exec(fs.readFileSync(path.join(DEPLOY, "schema.sql"), "utf-8"));
+// Colunas/tabelas da revisão fiscal (o schema D1 é atualizado em paralelo;
+// aqui o smoke aplica o mesmo estado esperado pelo Worker, de forma
+// tolerante caso o schema.sql já as contenha).
+try { db.exec("ALTER TABLE contracts ADD COLUMN tax_value REAL"); } catch (e) { /* já existe */ }
+try { db.exec("ALTER TABLE contracts ADD COLUMN signature_state TEXT"); } catch (e) { /* já existe */ }
+try { db.exec("ALTER TABLE clients ADD COLUMN deleted_at TEXT"); } catch (e) { /* já existe */ }
+db.exec(`CREATE TABLE IF NOT EXISTS fiscal_documents (
+  id TEXT PRIMARY KEY, contract_id TEXT, type TEXT, number TEXT,
+  access_key TEXT, portal_url TEXT, competence_date TEXT, value REAL,
+  taker_name TEXT, taker_cnpj TEXT, status TEXT, issued_at TEXT
+)`);
+
+function wrapStmt(stmt) {
+  return {
+    bind(...params) {
+      return {
+        all: async () => ({ results: stmt.all(...params) }),
+        first: async () => stmt.get(...params) ?? null,
+        run: async () => { stmt.run(...params); return { success: true }; },
+      };
+    },
+  };
+}
+globalThis.DB = {
+  prepare: (sql) => wrapStmt(db.prepare(sql)),
+  batch: async (stmts) => { for (const s of stmts) await s.run(); return []; },
+};
+
+// ---------------------------------------------------------------- KV stub
+const kvStore = new Map();
+globalThis.CRM_KV = {
+  put: async (k, v) => { kvStore.set(k, Buffer.isBuffer(v) ? v : Buffer.from(v)); },
+  get: async (k, type) => {
+    const v = kvStore.get(k);
+    if (v === undefined) return null;
+    if (type === "arrayBuffer") return v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength);
+    if (type === "text") return v.toString("utf-8");
+    return v;
+  },
+};
+
+globalThis.ADMIN_TOKEN = "test-admin-token";
+let fetchHandler = null; // definido após o dynamic import do Worker (ES module)
+
+// Senha do usuário de teste (sha256 hex, como settings user_daniel_password).
+const pwHash = crypto.createHash("sha256").update("senha123").digest("hex");
+db.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)").run("user_daniel_password", pwHash);
+db.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)").run("tax_rate_suggestion", "6");
+
+// Carrega o Worker construído (ES module) via dynamic import de cópia .mjs.
+const { pathToFileURL } = require("url");
+
+// ---------------------------------------------------------------- helpers
+async function call(method, p, { token, admin, body, headers } = {}) {
+  const hdrs = { "Content-Type": "application/json", ...(headers || {}) };
+  if (token) hdrs.Authorization = "Bearer " + token;
+  if (admin) hdrs["x-admin-token"] = "test-admin-token";
+  const req = new Request("https://crm.test" + p, {
+    method,
+    headers: hdrs,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  let resp;
+  await fetchHandler({ request: req, respondWith: (r) => { resp = r; } });
+  resp = await resp;
+  const text = await resp.text();
+  let json = null;
+  try { json = JSON.parse(text); } catch (e) { /* não-JSON (ex.: PDF) */ }
+  return { status: resp.status, json, text };
+}
+
+let pass = 0, fail = 0;
+const results = [];
+function check(name, cond, extra) {
+  if (cond) { pass++; results.push("PASS  " + name); }
+  else { fail++; results.push("FAIL  " + name + (extra ? " — " + extra : "")); }
+}
+function eq(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+
+(async () => {
+  // --- carrega o Worker (ES module) e adapta o handler para o formato do teste
+  const testMjs = path.join(DEPLOY, "worker.test.mjs");
+  fs.copyFileSync(path.join(DEPLOY, "worker.js"), testMjs);
+  const mod = await import(pathToFileURL(testMjs).href);
+  if (!mod.default || typeof mod.default.fetch !== "function") { console.error("FATAL: worker sem export default fetch"); process.exit(1); }
+  const testEnv = { DB: globalThis.DB, CRM_KV: globalThis.CRM_KV, ADMIN_TOKEN: "test-admin-token", ASAAS_API_KEY: undefined, AUTENTIQUE_API_KEY: undefined };
+  fetchHandler = async (event) => { const r = await mod.default.fetch(event.request, testEnv, {}); event.respondWith(r); };
+
+  // --- auth
+  const login = await call("POST", "/api/auth/login", { body: { user: "daniel", password: "senha123" } });
+  check("login 200 + token", login.status === 200 && typeof login.json.token === "string", login.status + " " + login.text.slice(0, 120));
+  const token = login.json.token;
+  const noAuth = await call("GET", "/api/dashboard");
+  check("dashboard sem token → 401", noAuth.status === 401);
+
+  // --- base: cliente + 2 propostas (2026 e 2027) + 2 contratos Concluído
+  const cl = await call("POST", "/api/clients", { token, body: { razao_social: "Teste SA", cnpj: "12345678000199", email: "t@teste.com", address: "Rua A, 1 - São Paulo/SP" } });
+  check("cria cliente 201", cl.status === 201, cl.status + " " + cl.text.slice(0, 120));
+  const clientId = cl.json.id;
+
+  const p26 = await call("POST", "/api/proposals", { token, body: { client_id: clientId, start_date: "2026-12-20", end_date: "2026-12-21", items: [{ product: "HyperTalk", days: 2, daily_rate: 12900 }], total_value: 25800 } });
+  const p27 = await call("POST", "/api/proposals", { token, body: { client_id: clientId, start_date: "2027-01-10", end_date: "2027-01-11", items: [{ product: "HyperTalk", days: 2, daily_rate: 12900 }], total_value: 25800 } });
+  check("propostas criadas", p26.status === 201 && p27.status === 201);
+
+  // --- PDF da proposta (template aprovado, 2 páginas)
+  const pdfP = await call("GET", "/api/proposals/" + p26.json.id + "/pdf", { token });
+  check("PDF proposta 200 + %PDF", pdfP.status === 200 && pdfP.text.indexOf("%PDF-1.4") === 0, pdfP.status + " " + pdfP.text.slice(0, 60));
+  check("PDF proposta traz o código", pdfP.text.indexOf(p26.json.code) !== -1, p26.json.code);
+  check("PDF proposta traz PROPOSTA COMERCIAL", pdfP.text.indexOf("PROPOSTA COMERCIAL") !== -1);
+  check("PDF proposta traz total R$ 25.800,00", pdfP.text.indexOf("25.800,00") !== -1);
+  check("PDF proposta traz HyperTalk", pdfP.text.indexOf("HyperTalk") !== -1);
+  check("PDF proposta traz 50% reserva R$ 12.900,00", pdfP.text.indexOf("12.900,00") !== -1);
+  const pdfP404 = await call("GET", "/api/proposals/id-inexistente/pdf", { token });
+  check("PDF proposta inexistente → 404", pdfP404.status === 404);
+  const pdfPNoAuth = await call("GET", "/api/proposals/" + p26.json.id + "/pdf");
+  check("PDF proposta sem token → 401", pdfPNoAuth.status === 401);
+
+  const c1 = await call("POST", "/api/contracts", { token, body: { client_id: clientId, proposal_id: p26.json.id, contract_value: 25800, tax_value: 900, status: "Concluído", items: [{ product: "HyperTalk", days: 2, daily_rate: 12900 }] } });
+  const c2 = await call("POST", "/api/contracts", { token, body: { client_id: clientId, proposal_id: p27.json.id, contract_value: 25800, tax_value: 600, status: "Concluído", items: [{ product: "HyperTalk", days: 2, daily_rate: 12900 }] } });
+  check("contratos criados com tax_value", c1.status === 201 && c2.status === 201, c1.status + "/" + c2.status + " " + (c1.text || "").slice(0, 120));
+  check("contrato 1 traz tax_value=900", c1.json && c1.json.tax_value === 900, JSON.stringify(c1.json && c1.json.tax_value));
+  check("numeração começa em CONT-...-0001/0002", c1.json.code.endsWith("-0001") && c2.json.code.endsWith("-0002"), c1.json.code + " / " + c2.json.code);
+
+  const get1 = await call("GET", "/api/contracts/" + c1.json.id, { token });
+  check("GET contrato traz tax_value", get1.json.tax_value === 900);
+  const upd = await call("PUT", "/api/contracts/" + c1.json.id, { token, body: { tax_value: 950 } });
+  check("PUT contrato atualiza tax_value", upd.json.tax_value === 950, JSON.stringify(upd.json && upd.json.tax_value));
+  // Volta para 900 para os testes de soma abaixo.
+  await call("PUT", "/api/contracts/" + c1.json.id, { token, body: { tax_value: 900 } });
+
+  // --- settlement preview: soma dos tax_value por contrato (900 + 600 = 1500)
+  const prev = await call("POST", "/api/settlements/preview", { token, body: { contract_ids: [c1.json.id, c2.json.id] } });
+  check("settlement preview 200", prev.status === 200, prev.status + " " + prev.text.slice(0, 120));
+  check("settlement taxes = 1500 (900+600)", prev.json && prev.json.taxes === 1500, "taxes=" + (prev.json && prev.json.taxes));
+  check("settlement sem tax_rate no retorno", prev.json && !("tax_rate" in prev.json));
+  check("settlement per_contract taxes 900/600",
+    prev.json && eq(prev.json.per_contract.map((x) => x.taxes).sort(), [600, 900]));
+  check("settlement gross 51600 / net 50100",
+    prev.json && prev.json.gross === 51600 && prev.json.net === 50100,
+    "gross=" + (prev.json && prev.json.gross) + " net=" + (prev.json && prev.json.net));
+
+  // --- dashboard: taxes_estimate = soma tax_value dos Concluído
+  const dash = await call("GET", "/api/dashboard", { token });
+  check("dashboard taxes_estimate = 1500", dash.json && dash.json.taxes_estimate === 1500, "taxes_estimate=" + (dash.json && dash.json.taxes_estimate));
+
+  // --- fiscal-documents CRUD
+  const fd = await call("POST", "/api/fiscal-documents", { token, body: { contract_id: c1.json.id, type: "fatura", number: "FAT-001", taker_name: "Teste SA", taker_cnpj: "12345678000199", competence_date: "2026-12-20", value: 25800, status: "emitida" } });
+  check("cria fiscal-document 201", fd.status === 201, fd.status + " " + fd.text.slice(0, 120));
+  const fdId = fd.json && fd.json.id;
+  const fdBad = await call("POST", "/api/fiscal-documents", { token, body: { contract_id: c1.json.id, type: "boleto" } });
+  check("type inválido → 400", fdBad.status === 400);
+  const fdList = await call("GET", "/api/fiscal-documents?contract_id=" + c1.json.id, { token });
+  check("lista por contract_id (1)", Array.isArray(fdList.json) && fdList.json.length === 1, JSON.stringify(fdList.json && fdList.json.length));
+  const fdSearch = await call("GET", "/api/fiscal-documents?search=FAT-001", { token });
+  check("busca por number", Array.isArray(fdSearch.json) && fdSearch.json.length === 1);
+  const fdSearch2 = await call("GET", "/api/fiscal-documents?search=Teste%20SA", { token });
+  check("busca por taker_name", Array.isArray(fdSearch2.json) && fdSearch2.json.length === 1);
+  const fdSearchNone = await call("GET", "/api/fiscal-documents?search=inexistente", { token });
+  check("busca sem resultado (0)", Array.isArray(fdSearchNone.json) && fdSearchNone.json.length === 0);
+  const fdGet = await call("GET", "/api/fiscal-documents/" + fdId, { token });
+  check("GET fiscal-document", fdGet.status === 200 && fdGet.json.number === "FAT-001");
+  const fdPut = await call("PUT", "/api/fiscal-documents/" + fdId, { token, body: { status: "cancelada" } });
+  check("PUT fiscal-document", fdPut.json.status === "cancelada");
+  const fdDel = await call("DELETE", "/api/fiscal-documents/" + fdId, { token });
+  check("DELETE fiscal-document", fdDel.status === 200 && fdDel.json.ok === true);
+  const fdGone = await call("GET", "/api/fiscal-documents/" + fdId, { token });
+  check("GET após DELETE → 404", fdGone.status === 404);
+  const fdNoAuth = await call("GET", "/api/fiscal-documents");
+  check("fiscal-documents sem token → 401", fdNoAuth.status === 401);
+
+  // --- invoice-data: evento em 2026 → sem NFS-e
+  const inv26 = await call("GET", "/api/contracts/" + c1.json.id + "/invoice-data", { token });
+  check("invoice-data 2026 → 200", inv26.status === 200, inv26.status + " " + inv26.text.slice(0, 120));
+  check("invoice-data 2026 requires_nfse=false", inv26.json && inv26.json.requires_nfse === false);
+  check("invoice-data competence = start_date 2026-12-20", inv26.json && inv26.json.competence_date === "2026-12-20");
+  check("invoice-data parcelas 50/50 (12900/12900)", inv26.json && eq(inv26.json.parcels.map((x) => x.value), [12900, 12900]));
+  check("invoice-data parcela 2 vence start_date - 1 dia (2026-12-19)", inv26.json && inv26.json.parcels[1].due === "2026-12-19", inv26.json && inv26.json.parcels[1].due);
+  check("invoice-data banco Asaas 461/0001/6637857-1",
+    inv26.json && inv26.json.bank.bank === "461 - Asaas I.P S.A" && inv26.json.bank.account === "6637857-1" && inv26.json.bank.cnpj === "49.904.720/0001-70");
+  check("invoice-data nbs 111019000 / código 99.04.01", inv26.json && inv26.json.nbs === "111019000" && inv26.json.fiscal_code_2027 === "99.04.01");
+  check("invoice-data tomador = cliente", inv26.json && inv26.json.client && inv26.json.client.cnpj === "12345678000199" && inv26.json.client.name === "Teste SA");
+  check("invoice-data legal_note cita Súmula Vinculante 31", inv26.json && /Súmula Vinculante 31/.test(inv26.json.legal_note));
+  check("invoice-data service_description traz HyperTalk", inv26.json && /HyperTalk/.test(inv26.json.service_description));
+
+  // --- invoice-data: evento em 2027 → NFS-e obrigatória
+  const inv27 = await call("GET", "/api/contracts/" + c2.json.id + "/invoice-data", { token });
+  check("invoice-data 2027 requires_nfse=true", inv27.json && inv27.json.requires_nfse === true);
+  check("invoice-data 2027 competence 2027-01-10", inv27.json && inv27.json.competence_date === "2027-01-10");
+  check("invoice-data 2027 parcela 2 vence 2027-01-09", inv27.json && inv27.json.parcels[1].due === "2027-01-09");
+  check("invoice-data 2027 legal_note cita LC 214/2025", inv27.json && /LC 214\/2025/.test(inv27.json.legal_note));
+  const inv404 = await call("GET", "/api/contracts/id-inexistente/invoice-data", { token });
+  check("invoice-data contrato inexistente → 404", inv404.status === 404);
+
+  // --- admin: seed removido, counts mantido
+  const seed = await call("POST", "/admin/seed", { admin: true, body: { table: "clients", rows: [] } });
+  check("POST /admin/seed → 404 (removido)", seed.status === 404, "status=" + seed.status);
+  const counts = await call("GET", "/admin/counts", { admin: true });
+  check("GET /admin/counts 200 (clients=1, contracts=2)", counts.status === 200 && counts.json.clients === 1 && counts.json.contracts === 2, JSON.stringify(counts.json));
+  const countsNoToken = await call("GET", "/admin/counts");
+  check("GET /admin/counts sem admin token → 401", countsNoToken.status === 401);
+
+  // --- webhook Asaas: eventos de cliente (sync em tempo real da aba Clientes)
+  testEnv.ASAAS_API_KEY = "test-key";
+  testEnv.WEBHOOK_SECRET = "test-secret";
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, opts) => {
+    const u = String(url);
+    if (u === "https://api.asaas.com/v3/customers/cus_del") return new Response("{}", { status: 404 });
+    if (u === "https://api.asaas.com/v3/customers/cus_upd") return Response.json({ id: "cus_upd", name: "Cliente Atualizado SA", cpfCnpj: "98765432000188", email: "novo@upd.com", mobilePhone: "(11) 99999-8888" });
+    if (u === "https://api.asaas.com/v3/customers/cus_new") return Response.json({ id: "cus_new", name: "Cliente Novo SA", cpfCnpj: "11222333000144", email: "novo@new.com", mobilePhone: null });
+    return realFetch(url, opts);
+  };
+  const wh = (body) => call("POST", "/api/webhooks/asaas", { headers: { "x-webhook-secret": "test-secret" }, body });
+  const whNoSecret = await call("POST", "/api/webhooks/asaas", { body: { event: "CUSTOMER_DELETED", customer: { id: "cus_del" } } });
+  check("webhook Asaas sem segredo → 401", whNoSecret.status === 401, whNoSecret.status + " " + whNoSecret.text.slice(0, 80));
+
+  const clDel = await call("POST", "/api/clients", { token, body: { razao_social: "Cliente Excluído SA", cnpj: "55555555000166", asaas_customer_id: "cus_del" } });
+  check("cria cliente cus_del 201", clDel.status === 201, clDel.status + " " + clDel.text.slice(0, 120));
+  const delEv = await wh({ event: "CUSTOMER_DELETED", customer: { id: "cus_del" } });
+  check("CUSTOMER_DELETED 200 + deleted", delEv.status === 200 && delEv.json && delEv.json.deleted === true, delEv.status + " " + delEv.text.slice(0, 120));
+  const listAfterDel = await call("GET", "/api/clients?search=Exclu%C3%ADdo", { token });
+  check("cliente excluído some da lista", Array.isArray(listAfterDel.json) && listAfterDel.json.length === 0, JSON.stringify(listAfterDel.json));
+  const getDel = await call("GET", "/api/clients/" + clDel.json.id, { token });
+  check("GET do excluído ainda retorna (deleted_at)", getDel.status === 200 && !!getDel.json.deleted_at, getDel.status + " " + getDel.text.slice(0, 120));
+  const restEv = await wh({ event: "CUSTOMER_RESTORED", customer: { id: "cus_del" } });
+  check("CUSTOMER_RESTORED 200 + restored", restEv.status === 200 && restEv.json && restEv.json.restored === true, restEv.status + " " + restEv.text.slice(0, 120));
+  const listAfterRest = await call("GET", "/api/clients?search=Exclu%C3%ADdo", { token });
+  check("cliente restaurado volta à lista", Array.isArray(listAfterRest.json) && listAfterRest.json.length === 1, JSON.stringify(listAfterRest.json));
+
+  const clUpd = await call("POST", "/api/clients", { token, body: { razao_social: "Cliente Antigo SA", cnpj: "98765432000188", asaas_customer_id: "cus_upd" } });
+  check("cria cliente cus_upd 201", clUpd.status === 201, clUpd.status + " " + clUpd.text.slice(0, 120));
+  const updEv = await wh({ event: "CUSTOMER_UPDATED", customer: { id: "cus_upd" } });
+  check("CUSTOMER_UPDATED 200 + updated", updEv.status === 200 && updEv.json && updEv.json.updated === true, updEv.status + " " + updEv.text.slice(0, 120));
+  const getUpd = await call("GET", "/api/clients/" + clUpd.json.id, { token });
+  check("UPDATE reflete nome/e-mail do Asaas", getUpd.json.razao_social === "Cliente Atualizado SA" && getUpd.json.email === "novo@upd.com", getUpd.text.slice(0, 120));
+  const newEv = await wh({ event: "CUSTOMER_CREATED", customer: { id: "cus_new" } });
+  check("CUSTOMER_CREATED 200 + created", newEv.status === 200 && newEv.json && newEv.json.created === true, newEv.status + " " + newEv.text.slice(0, 120));
+  const listNew = await call("GET", "/api/clients?search=Cliente%20Novo", { token });
+  check("cliente criado aparece na lista", Array.isArray(listNew.json) && listNew.json.length === 1, JSON.stringify(listNew.json));
+  const ghostEv = await wh({ event: "CUSTOMER_DELETED", customer: { id: "cus_fantasma" } });
+  check("CUSTOMER_DELETED de id desconhecido não quebra", ghostEv.status === 200 && ghostEv.json && ghostEv.json.ok === false, ghostEv.status + " " + ghostEv.text.slice(0, 120));
+  globalThis.fetch = realFetch;
+
+  // --- reconciliação de clientes (exclusão no Asaas some da aba)
+  testEnv.ASAAS_API_KEY = "test-key";
+  globalThis.fetch = async (url, opts) => {
+    const u = String(url);
+    if (u.startsWith("https://api.asaas.com/v3/customers")) {
+      const live = [
+        { id: "cus_upd", name: "Cliente Atualizado SA", cpfCnpj: "98765432000188", email: "novo@upd.com", mobilePhone: "(11) 99999-8888" },
+        { id: "cus_new", name: "Cliente Novo SA", cpfCnpj: "11222333000144", email: "novo@new.com", mobilePhone: null },
+      ];
+      return Response.json({ data: live, hasMore: false, totalCount: live.length });
+    }
+    if (u.startsWith("https://api.asaas.com/v3/payments")) return Response.json({ data: [], hasMore: false, totalCount: 0 });
+    return realFetch(url, opts);
+  };
+  const syncAdmin = await call("POST", "/admin/sync-asaas-customers", { admin: true, body: {} });
+  check("sync admin 200 + exclui 1 (cus_del fora da lista)", syncAdmin.status === 200 && syncAdmin.json && syncAdmin.json.clientes_excluidos === 1, syncAdmin.status + " " + syncAdmin.text.slice(0, 160));
+  const listSyncDel = await call("GET", "/api/clients?search=Exclu%C3%ADdo", { token });
+  check("reconciliação tira o excluído da lista", Array.isArray(listSyncDel.json) && listSyncDel.json.length === 0, JSON.stringify(listSyncDel.json));
+  const syncNoAdmin = await call("POST", "/admin/sync-asaas-customers", { body: {} });
+  check("sync admin sem token → 401", syncNoAdmin.status === 401, syncNoAdmin.status + "");
+  globalThis.fetch = async (url, opts) => {
+    const u = String(url);
+    if (u.startsWith("https://api.asaas.com/v3/customers")) {
+      const live = [
+        { id: "cus_del", name: "Cliente Excluído SA", cpfCnpj: "55555555000166", email: null, mobilePhone: null },
+        { id: "cus_upd", name: "Cliente Atualizado SA", cpfCnpj: "98765432000188", email: "novo@upd.com", mobilePhone: "(11) 99999-8888" },
+        { id: "cus_new", name: "Cliente Novo SA", cpfCnpj: "11222333000144", email: "novo@new.com", mobilePhone: null },
+      ];
+      return Response.json({ data: live, hasMore: false, totalCount: live.length });
+    }
+    if (u.startsWith("https://api.asaas.com/v3/payments")) return Response.json({ data: [], hasMore: false, totalCount: 0 });
+    return realFetch(url, opts);
+  };
+  const syncBack = await call("POST", "/admin/sync-asaas-customers", { admin: true, body: {} });
+  check("sync com cus_del de volta exclui 0", syncBack.status === 200 && syncBack.json && syncBack.json.clientes_excluidos === 0, syncBack.status + " " + syncBack.text.slice(0, 160));
+  const listSyncBack = await call("GET", "/api/clients?search=Exclu%C3%ADdo", { token });
+  check("reconciliação restaura o cliente na lista", Array.isArray(listSyncBack.json) && listSyncBack.json.length === 1, JSON.stringify(listSyncBack.json));
+  const syncFull = await call("POST", "/api/sync/asaas", { token, body: {} });
+  check("sync manual (completo) 200", syncFull.status === 200 && syncFull.json && typeof syncFull.json.pagamentos_importados === "number", syncFull.status + " " + syncFull.text.slice(0, 160));
+  globalThis.fetch = realFetch;
+
+  console.log(results.join("\n"));
+  console.log(`\n${pass} PASS, ${fail} FAIL`);
+  process.exit(fail ? 1 : 0);
+})().catch((e) => { console.error("ERRO no smoke test:", e); process.exit(1); });

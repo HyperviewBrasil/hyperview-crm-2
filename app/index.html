@@ -1,0 +1,2746 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>HyperCRM 2.0 — Hyperview Marketing e Eventos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Zen+Dots&display=swap" rel="stylesheet">
+<style>
+/* ================================================================
+   HyperCRM 2.0 — redesign mobile-first
+   Paleta: base neutra grafite/slate + verde-esmeralda (acento principal)
+   + âmbar escuro (secundário). Nada de azul-claro com texto branco.
+   Contraste mínimo 4.5:1 em todo texto sobre cor, nos dois temas.
+   ================================================================ */
+:root{
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --radius:14px; --radius-sm:9px;
+  --tap:44px;                       /* área mínima de toque */
+  --nav-h:58px; --bottomnav-h:64px;
+  --shadow:0 1px 2px rgba(15,23,32,.07),0 2px 8px rgba(15,23,32,.06);
+  --shadow-lg:0 16px 40px rgba(15,23,32,.22);
+  --focus-ring:0 0 0 3px rgba(4,120,87,.38);
+}
+[data-theme="light"]{
+  color-scheme:light;
+  --bg:#f2f4f1; --surface:#ffffff; --surface-2:#f6f8f6; --surface-3:#e9edea;
+  --text:#1e2a32; --muted:#5a6b76; --faint:#8494a0;
+  --border:#dde4de; --border-strong:#c3cfc7;
+  --accent:#047857; --accent-strong:#065f46; --accent-soft:#e2f4ec; --accent-ink:#065f46;
+  --accent-2:#92400e; --accent-2-soft:#fdf0d7; --accent-2-ink:#7c3a06;
+  --danger:#b42318; --danger-soft:#fdecea; --danger-ink:#8f1d13;
+  --ok:#047857; --ok-soft:#e2f4ec; --ok-ink:#065f46;
+  --warn:#92400e; --warn-soft:#fdf0d7; --warn-ink:#7c3a06;
+  --neutral-soft:#edf0ee; --neutral-ink:#3f4c55;
+  --topbar-bg:#202b31; --topbar-text:#f2f6f3; --topbar-muted:#a8b8b0;
+  --btn-bg:#047857; --btn-bg-hover:#065f46; --btn-text:#ffffff;
+  --input-bg:#ffffff;
+  --bar-bg:#dfe7e1; --bar-fill:#047857;
+}
+[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0f1518; --surface:#1a2227; --surface-2:#212c32; --surface-3:#2a3740;
+  --text:#e9eef1; --muted:#a9b7bf; --faint:#7e8f99;
+  --border:#2f3d45; --border-strong:#46565f;
+  --accent:#34d399; --accent-strong:#6ee7b7; --accent-soft:#0d2f24; --accent-ink:#7de9bd;
+  --accent-2:#fbbf24; --accent-2-soft:#3a2a08; --accent-2-ink:#fcd34d;
+  --danger:#f87171; --danger-soft:#3d1d1b; --danger-ink:#fca5a5;
+  --ok:#34d399; --ok-soft:#0d2f24; --ok-ink:#7de9bd;
+  --warn:#fbbf24; --warn-soft:#3a2a08; --warn-ink:#fcd34d;
+  --neutral-soft:#28343b; --neutral-ink:#c3ced4;
+  --topbar-bg:#0b1013; --topbar-text:#e9eef1; --topbar-muted:#93a3ac;
+  --btn-bg:#10b981; --btn-bg-hover:#34d399; --btn-text:#052e1b;
+  --input-bg:#1a2227;
+  --bar-bg:#2a3740; --bar-fill:#34d399;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+html,body{overflow-x:hidden}
+body{
+  font-family:var(--font); background:var(--bg); color:var(--text);
+  font-size:clamp(.9375rem, .9rem + .2vw, 1rem); line-height:1.5;
+  min-height:100dvh;
+}
+a{color:var(--accent-ink);text-underline-offset:2px}
+button{font:inherit;cursor:pointer;color:inherit}
+input,select,textarea{
+  font:inherit; color:var(--text); background:var(--input-bg);
+  border:1px solid var(--border-strong); border-radius:var(--radius-sm);
+  padding:11px 12px; width:100%; min-height:var(--tap);
+}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:var(--focus-ring)}
+input[type="checkbox"]{width:20px;height:20px;min-height:0;accent-color:var(--accent);flex-shrink:0}
+input[type="date"]{min-height:var(--tap)}
+label{display:block;font-size:.82rem;font-weight:650;color:var(--muted);margin:16px 0 6px}
+label:first-child{margin-top:0}
+h1{font-size:clamp(1.3rem,1.1rem + 1.2vw,1.7rem);line-height:1.25;letter-spacing:-.01em}
+h2{font-size:clamp(1.05rem,1rem + .4vw,1.2rem);margin:22px 0 10px}
+h3{font-size:1rem;margin-bottom:6px}
+::selection{background:var(--accent-soft)}
+:focus-visible{outline:none;box-shadow:var(--focus-ring);border-radius:6px}
+.logo{font-family:"Zen Dots",sans-serif;letter-spacing:.05em;white-space:nowrap}
+.logo span{color:var(--accent)}
+[data-theme="dark"] .logo span{color:var(--accent-strong)}
+
+/* ---------- utilidades ---------- */
+.muted{color:var(--muted);font-size:.85rem}
+.small{font-size:.87rem}
+.mt{margin-top:16px}.mt-sm{margin-top:8px}.mb{margin-bottom:16px}.mb-sm{margin-bottom:8px}
+.row{display:flex;gap:12px;flex-wrap:wrap}
+.row>*{flex:1;min-width:min(100%,190px)}
+.row.nowrap{flex-wrap:nowrap}
+.row>* .btn{width:100%}
+.hide-sm{display:none}
+@media(min-width:861px){.hide-sm{display:initial}}
+
+/* ---------- botões ---------- */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  border:0;border-radius:var(--radius-sm);padding:11px 18px;min-height:var(--tap);
+  font-weight:650;text-decoration:none;text-align:center;line-height:1.2;
+  transition:background .15s,transform .05s;
+}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--btn-bg);color:var(--btn-text)}
+.btn-primary:hover{background:var(--btn-bg-hover)}
+.btn-accent2{background:var(--accent-2);color:#fff}
+[data-theme="dark"] .btn-accent2{background:#d97706;color:#1c1005}
+.btn-ghost{background:var(--surface);border:1px solid var(--border-strong);color:var(--text)}
+.btn-ghost:hover{background:var(--surface-2)}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-danger:hover{filter:brightness(.92)}
+.btn-small{padding:8px 12px;min-height:38px;font-size:.87rem}
+.btn-block{width:100%}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.btn-row .btn{flex:1;min-width:150px}
+
+/* ---------- login ---------- */
+#login-screen{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px;
+  background:linear-gradient(160deg,#1d2b2f 0%,#22333a 55%,#14532d 130%)}
+.login-card{background:var(--surface);color:var(--text);border-radius:18px;box-shadow:var(--shadow-lg);
+  padding:32px 26px;width:100%;max-width:400px;border:1px solid var(--border)}
+.login-card .logo{color:var(--text);font-size:26px;text-align:center;display:block}
+.login-sub{text-align:center;color:var(--muted);font-size:.85rem;margin:6px 0 20px}
+.login-error{display:none;background:var(--danger-soft);color:var(--danger-ink);border:1px solid var(--danger);
+  border-radius:var(--radius-sm);padding:10px 12px;font-size:.9rem;margin-bottom:12px}
+.user-pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:4px}
+.user-pick button{padding:12px;border:2px solid var(--border-strong);border-radius:10px;background:var(--surface-2);font-weight:700;min-height:var(--tap)}
+.user-pick button.sel{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
+
+/* ---------- shell ---------- */
+#app{display:none;min-height:100dvh}
+header.topbar{
+  background:var(--topbar-bg);color:var(--topbar-text);
+  display:flex;align-items:center;gap:12px;padding:0 14px;height:var(--nav-h);
+  position:sticky;top:0;z-index:60;
+}
+header.topbar .logo{font-size:18px;color:var(--topbar-text)}
+header.topbar .logo span{color:#34d399}
+.topbar .tag{font-size:.72rem;color:var(--topbar-muted);border:1px solid rgba(255,255,255,.22);border-radius:20px;padding:2px 8px;white-space:nowrap}
+.topbar .spacer{flex:1}
+.topbar .who{font-size:.85rem;color:var(--topbar-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .who b{color:var(--topbar-text)}
+.icon-btn{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:var(--tap);height:var(--tap);min-width:var(--tap);
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);
+  color:var(--topbar-text);border-radius:10px;font-size:1.15rem;
+}
+.icon-btn:hover{background:rgba(255,255,255,.16)}
+.layout{display:flex;min-height:calc(100dvh - var(--nav-h))}
+nav.sidebar{
+  width:248px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);
+  padding:16px 12px;display:none;position:sticky;top:var(--nav-h);height:calc(100dvh - var(--nav-h));
+  overflow-y:auto;
+}
+nav.sidebar .sec{font-size:.7rem;text-transform:uppercase;letter-spacing:.09em;color:var(--faint);font-weight:700;padding:18px 12px 7px}
+nav.sidebar .sec:first-child{padding-top:4px}
+nav.sidebar button{
+  display:flex;width:100%;text-align:left;background:none;border:0;
+  padding:11px 12px;border-radius:var(--radius-sm);font-size:.95rem;color:var(--text);
+  gap:11px;align-items:center;min-height:var(--tap);
+}
+nav.sidebar button:hover{background:var(--surface-2)}
+nav.sidebar button.active{background:var(--accent-soft);color:var(--accent-ink);font-weight:700}
+nav.sidebar .ico{width:24px;text-align:center;flex-shrink:0;font-size:1.05rem}
+nav.sidebar .pill{margin-left:auto;font-size:.65rem;font-weight:800;background:var(--accent);color:#fff;border-radius:20px;padding:2px 7px}
+[data-theme="dark"] nav.sidebar .pill{background:var(--accent);color:#052e1b}
+main{flex:1;padding:18px 14px calc(var(--bottomnav-h) + 28px);min-width:0;width:100%;max-width:1180px;margin:0 auto}
+.page-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin-bottom:16px}
+.page-head h1{flex:1;min-width:200px}
+.page-head .sub{width:100%;color:var(--muted);font-size:.9rem;margin-top:-6px}
+footer.app-foot{padding:20px 14px calc(var(--bottomnav-h) + 20px);text-align:center;color:var(--faint);font-size:.78rem}
+
+/* ---------- navegação inferior (mobile) ---------- */
+nav.bottomnav{
+  position:fixed;left:0;right:0;bottom:0;z-index:70;
+  background:var(--surface);border-top:1px solid var(--border);
+  display:grid;grid-template-columns:repeat(6,1fr);
+  padding:4px 2px calc(4px + env(safe-area-inset-bottom));
+  box-shadow:0 -4px 18px rgba(15,23,32,.08);
+}
+nav.bottomnav button{
+  background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:7px 2px 5px;min-height:52px;color:var(--muted);font-size:.66rem;font-weight:650;line-height:1.1;
+}
+nav.bottomnav button .ico{font-size:1.25rem;line-height:1}
+nav.bottomnav button.active{color:var(--accent-ink)}
+nav.bottomnav button.active .ico{filter:none}
+@media(min-width:1024px){
+  nav.sidebar{display:block}
+  nav.bottomnav{display:none}
+  main{padding:26px 28px 40px}
+  footer.app-foot{padding:20px 14px 28px}
+}
+
+/* ---------- folha "Mais" ---------- */
+.sheet-back{position:fixed;inset:0;background:rgba(10,16,12,.55);z-index:90;display:none;align-items:flex-end;justify-content:center}
+.sheet-back.open{display:flex}
+.sheet{background:var(--surface);border-radius:18px 18px 0 0;width:100%;max-width:560px;padding:10px 16px calc(20px + env(safe-area-inset-bottom));max-height:82dvh;overflow:auto}
+.sheet .grab{width:44px;height:5px;border-radius:3px;background:var(--border-strong);margin:4px auto 12px}
+.sheet button.opt{display:flex;width:100%;gap:12px;align-items:center;background:none;border:0;padding:13px 10px;border-radius:10px;font-size:1rem;min-height:var(--tap);text-align:left}
+.sheet button.opt:hover{background:var(--surface-2)}
+.sheet button.opt .ico{font-size:1.2rem;width:26px;text-align:center}
+
+/* ---------- cards / KPI ---------- */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;margin-bottom:16px;min-width:0}
+.card h3{margin-bottom:4px}
+.card .card-sub{color:var(--muted);font-size:.87rem;margin-bottom:12px}
+.grid-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;min-width:0}
+.kpi .k-label{font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700}
+.kpi .k-value{font-size:clamp(1.15rem,1rem + .8vw,1.45rem);font-weight:800;margin-top:5px;overflow-wrap:anywhere}
+.kpi .k-sub{font-size:.78rem;color:var(--muted);margin-top:3px}
+.kpi.accent{border-left:4px solid var(--accent)}
+
+/* ---------- badges / alertas ---------- */
+.badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:.75rem;font-weight:700;white-space:nowrap;line-height:1.5}
+.b-draft{background:var(--neutral-soft);color:var(--neutral-ink)}
+.b-sent,.b-pending{background:var(--warn-soft);color:var(--warn-ink)}
+.b-approved,.b-ok,.b-paid{background:var(--ok-soft);color:var(--ok-ink)}
+.b-refused,.b-bad,.b-overdue{background:var(--danger-soft);color:var(--danger-ink)}
+.b-archived{background:var(--neutral-soft);color:var(--neutral-ink)}
+.b-info{background:var(--accent-soft);color:var(--accent-ink)}
+.alert{border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:14px;font-size:.92rem;border:1px solid transparent}
+.alert-ok{background:var(--ok-soft);color:var(--ok-ink);border-color:var(--ok)}
+.alert-err{background:var(--danger-soft);color:var(--danger-ink);border-color:var(--danger)}
+.alert-info{background:var(--accent-soft);color:var(--accent-ink);border-color:var(--accent)}
+.alert-warn{background:var(--warn-soft);color:var(--warn-ink);border-color:var(--warn)}
+.alert b{font-weight:750}
+.rule-banner{border-left:5px solid var(--warn);background:var(--warn-soft);color:var(--warn-ink)}
+.rule-banner.ok{border-left-color:var(--ok);background:var(--ok-soft);color:var(--ok-ink)}
+
+/* ---------- filtros inteligentes ---------- */
+.filters{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin-bottom:14px}
+.filters .f-grid{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:640px){.filters .f-grid{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1024px){.filters .f-grid{grid-template-columns:2fr 1fr 1fr 1fr}}
+.filters .f-grid .wide{grid-column:1/-1}
+.filters label{margin:0 0 4px;font-size:.75rem}
+.filters .f-dates{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.filters .f-values{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.f-foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:12px}
+.f-count{font-size:.85rem;color:var(--muted);font-weight:650}
+.chip-filters{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--accent-soft);color:var(--accent-ink);
+  border:1px solid var(--accent);border-radius:20px;padding:4px 6px 4px 11px;font-size:.8rem;font-weight:650}
+.chip button{background:none;border:0;color:inherit;font-size:1rem;line-height:1;padding:2px 5px;min-height:0}
+
+/* ---------- listas responsivas (tabela vira cartão no celular) ---------- */
+.tbl{border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--surface);box-shadow:var(--shadow)}
+.thead,.trow{display:grid;grid-template-columns:var(--cols,1fr);gap:4px 14px;align-items:center}
+.thead{padding:11px 16px;background:var(--surface-2);font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700;border-bottom:1px solid var(--border)}
+.trow{padding:13px 16px;border-top:1px solid var(--border)}
+.trow:first-child{border-top:0}
+.trow:hover{background:var(--surface-2)}
+.trow .cell{min-width:0;overflow-wrap:anywhere}
+.trow .cell .sub{font-size:.8rem;color:var(--muted)}
+.trow .cell.num,.thead .num{text-align:right;font-variant-numeric:tabular-nums}
+.trow .cell.actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+@media(max-width:860px){
+  .thead{display:none}
+  .trow{grid-template-columns:1fr 1fr;gap:8px 14px;padding:15px}
+  .trow .cell{display:flex;flex-direction:column;gap:1px}
+  .trow .cell::before{content:attr(data-l);font-size:.68rem;text-transform:uppercase;letter-spacing:.05em;color:var(--faint);font-weight:700}
+  .trow .cell.num{text-align:left}
+  .trow .cell.wide{grid-column:1/-1}
+  .trow .cell.actions{grid-column:1/-1;flex-direction:row;justify-content:flex-start}
+  .trow .cell.actions::before{display:none}
+  .trow .cell.no-label::before{display:none}
+}
+.empty{padding:30px 18px;text-align:center;color:var(--muted)}
+.empty .big{font-size:1.6rem;margin-bottom:6px}
+
+/* ---------- abas ---------- */
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--border);margin-bottom:16px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{background:none;border:0;padding:12px 14px;font-weight:650;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-2px;white-space:nowrap;min-height:var(--tap)}
+.tabs button.active{color:var(--accent-ink);border-bottom-color:var(--accent)}
+
+/* ---------- formulários / totais ---------- */
+.item-row{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px;align-items:end;margin-bottom:8px}
+@media(max-width:640px){.item-row{grid-template-columns:1fr 1fr}.item-row .rm{grid-column:2;justify-self:end}}
+.total-box{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-top:14px}
+.total-box .line{display:flex;justify-content:space-between;gap:12px;padding:4px 0;font-size:.93rem}
+.total-box .line.grand{font-size:1.15rem;font-weight:800;border-top:1px solid var(--border-strong);margin-top:9px;padding-top:11px}
+.split-box{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+@media(max-width:560px){.split-box{grid-template-columns:1fr}}
+.split-box>div{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px}
+.split-box b{font-size:1.05rem;overflow-wrap:anywhere}
+.hint{font-size:.8rem;color:var(--muted);margin-top:5px}
+.client-search{position:relative}
+.client-search-results{position:absolute;left:0;right:0;top:calc(100% + 4px);background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--radius-sm);box-shadow:var(--shadow-lg);z-index:30;max-height:280px;overflow:auto}
+.client-search-results .csr-item{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--border);padding:10px 12px;cursor:pointer;color:var(--text);font-size:.92rem}
+.client-search-results .csr-item:last-child{border-bottom:0}
+.client-search-results .csr-item:hover{background:var(--accent-soft)}
+.client-search-results .csr-item .sub{display:block;font-size:.78rem;color:var(--muted)}
+.client-search-results .csr-empty{padding:12px;color:var(--muted);font-size:.88rem}
+.suggest-box{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--accent-soft);border:1px solid var(--accent);
+  border-radius:var(--radius-sm);padding:10px 12px;margin-top:8px;font-size:.87rem;color:var(--accent-ink)}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px 20px}
+.kv .k{font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
+.kv .v{font-size:.97rem;margin-top:2px;overflow-wrap:anywhere}
+.bank-box{background:var(--surface-2);border:1px dashed var(--border-strong);border-radius:var(--radius);padding:16px}
+.bank-box .bank-line{display:flex;justify-content:space-between;gap:10px;padding:3px 0;font-size:.93rem}
+.bank-box .bank-line b{font-variant-numeric:tabular-nums}
+
+/* ---------- gráfico de barras ---------- */
+.bars{display:flex;align-items:flex-end;gap:8px;min-height:170px;padding-top:12px}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.bar-col .bar{width:100%;max-width:46px;background:linear-gradient(180deg,var(--accent),var(--accent-strong));border-radius:5px 5px 0 0;min-height:3px}
+.bar-col .bar-v{font-size:.68rem;font-weight:700;white-space:nowrap}
+.bar-col .bar-m{font-size:.7rem;color:var(--muted)}
+
+/* ---------- PDF / modal ---------- */
+.pdf-frame{width:100%;height:68dvh;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2)}
+.modal-back{position:fixed;inset:0;background:rgba(10,16,12,.6);display:none;align-items:flex-end;justify-content:center;z-index:100;padding:0}
+.modal-back.open{display:flex}
+.modal{background:var(--surface);border-radius:18px 18px 0 0;width:100%;max-width:560px;padding:22px 20px calc(22px + env(safe-area-inset-bottom));max-height:92dvh;overflow:auto;box-shadow:var(--shadow-lg)}
+@media(min-width:640px){
+  .modal-back{align-items:center;padding:16px}
+  .modal{border-radius:18px}
+}
+.modal h3{margin-bottom:10px;font-size:1.15rem}
+.checkline{display:flex;gap:10px;align-items:flex-start;background:var(--warn-soft);border:1px solid var(--warn);border-radius:var(--radius-sm);padding:12px;margin:14px 0;color:var(--warn-ink)}
+.checkline input{margin-top:3px}
+.checkline label{margin:0;font-weight:400;color:inherit;font-size:.92rem}
+.copy-row{display:flex;gap:8px;margin-top:10px}
+.copy-row input{flex:1;min-width:0}
+.countdown{font-weight:700;color:var(--accent-ink)}
+
+/* ---------- rotina guiada (NFS-e) ---------- */
+.steps{display:flex;flex-direction:column;gap:0;margin:6px 0 4px}
+.step{display:grid;grid-template-columns:40px 1fr;gap:12px;position:relative;padding-bottom:22px}
+.step::before{content:"";position:absolute;left:19px;top:40px;bottom:2px;width:2px;background:var(--border-strong)}
+.step:last-child::before{display:none}
+.step.done::before{background:var(--accent)}
+.step-dot{width:40px;height:40px;border-radius:50%;border:2px solid var(--border-strong);background:var(--surface);
+  display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--muted);flex-shrink:0;z-index:1}
+.step.current .step-dot{border-color:var(--accent);color:var(--accent-ink);background:var(--accent-soft)}
+.step.done .step-dot{border-color:var(--accent);background:var(--accent);color:#fff}
+[data-theme="dark"] .step.done .step-dot{color:#052e1b}
+.step h4{font-size:1rem;margin:8px 0 2px}
+.step p{font-size:.88rem;color:var(--muted)}
+.step .step-actions{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
+.step.done h4::after{content:" ✓";color:var(--accent-ink)}
+
+/* ---------- detalhe / misc ---------- */
+.detail-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.detail-head h1{flex:1;min-width:220px}
+.stat-line{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.pill-stat{background:var(--surface-2);border:1px solid var(--border);border-radius:20px;padding:6px 12px;font-size:.85rem}
+.pill-stat b{font-variant-numeric:tabular-nums}
+@media print{
+  body{background:#fff}
+  header.topbar,nav.sidebar,nav.bottomnav,footer.app-foot,.no-print{display:none!important}
+  main{padding:0;max-width:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+}
+
+/* ================================================================
+   Área de Contratos — sistema visual do espaço "Administração da
+   Empresa" (ERP): tokens ciano/azul-marinho, Archivo, cartões de
+   raio 18px, KPIs clicáveis, abas em pílula e linhas divide-y.
+   Escopo restrito a .erp (lista + detalhe de contratos); o resto
+   do CRM mantém o tema próprio. Tons de preenchimento com texto
+   branco usam ciano-700 (#0e7490) para manter contraste ≥4.5:1.
+   ================================================================ */
+.erp{
+  --erp-bg:#eef2f8; --erp-surface:#ffffff; --erp-surface-2:#e6edf7;
+  --erp-text:#12233d; --erp-dim:#5b6b82; --erp-border:#d7e0ee;
+  --erp-accent:#0891b2; --erp-accent-fill:#0e7490; --erp-strong:#0b2447;
+  --erp-soft:#e0f5fb; --erp-accent-ink:#0e7490; --erp-teal:#0d9488;
+  --erp-warn:#b45309; --erp-warn-soft:#fdf3e3; --erp-danger:#b91c1c;
+  --erp-danger-soft:#fdecec; --erp-ok:#15803d; --erp-ok-soft:#e7f6ec;
+  --erp-radius:18px; --erp-shadow:0 14px 34px -20px rgba(11,36,71,.4);
+  font-family:"Archivo",var(--font);
+}
+[data-theme="dark"] .erp{
+  --erp-bg:#081120; --erp-surface:#0e1e38; --erp-surface-2:#13294b;
+  --erp-text:#e8eff9; --erp-dim:#93a7c0; --erp-border:#1e3560;
+  --erp-accent:#22d3ee; --erp-accent-fill:#22d3ee; --erp-strong:#0b2447;
+  --erp-soft:#0e2a3a; --erp-accent-ink:#67e8f9; --erp-teal:#2dd4bf;
+  --erp-warn:#f59e0b; --erp-warn-soft:#3a2a08; --erp-danger:#f87171;
+  --erp-danger-soft:#3d1d1b; --erp-ok:#34d399; --erp-ok-soft:#0d2f24;
+  --erp-shadow:0 14px 34px -20px rgba(0,0,0,.55);
+}
+.erp .page-head h1{font-size:26px;font-weight:800;letter-spacing:-.01em;line-height:1.2}
+.erp .page-head .sub{color:var(--erp-dim)}
+/* Botões em pílula no padrão do ERP */
+.erp .btn{border-radius:999px}
+.erp .btn-primary{background:var(--erp-accent-fill);color:#fff}
+.erp .btn-primary:hover{filter:brightness(1.08)}
+[data-theme="dark"] .erp .btn-primary{color:#082f49}
+.erp .btn-ghost{background:var(--erp-soft);color:var(--erp-accent-ink);border-color:transparent}
+.erp .btn-ghost:hover{background:var(--erp-accent-fill);color:#fff}
+[data-theme="dark"] .erp .btn-ghost:hover{color:#082f49}
+.erp .btn-accent2{background:var(--erp-strong);color:#fff}
+[data-theme="dark"] .erp .btn-accent2{background:#155e75}
+.erp .btn-danger{background:var(--erp-danger);color:#fff}
+/* Cartão base do ERP */
+.erp .card{background:var(--erp-surface);border:1px solid var(--erp-border);border-radius:var(--erp-radius);box-shadow:var(--erp-shadow)}
+.erp .card h3{font-size:16px;font-weight:700}
+.erp-card{background:var(--erp-surface);border:1px solid var(--erp-border);border-radius:var(--erp-radius);box-shadow:var(--erp-shadow);padding:4px 0;margin-bottom:16px;overflow:hidden}
+/* Título de seção com ícone 32px */
+.erp-sec{display:flex;align-items:center;gap:10px;padding:16px 20px 12px}
+.erp-sec .sec-ic{width:32px;height:32px;border-radius:8px;background:var(--erp-soft);color:var(--erp-accent);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.erp-sec h2,.erp-sec h3{font-size:16px;font-weight:700;margin:0;line-height:1.3}
+.erp-sec .sec-sub{font-size:13px;color:var(--erp-dim)}
+.erp-sec .sec-right{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+/* KPIs clicáveis */
+.erp-kpis{display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:16px}
+@media(min-width:480px){.erp-kpis{grid-template-columns:1fr 1fr}}
+@media(min-width:1024px){.erp-kpis{grid-template-columns:repeat(4,1fr)}}
+.erp-kpi{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:var(--erp-surface);border:1px solid var(--erp-border);border-radius:var(--erp-radius);box-shadow:var(--erp-shadow);padding:16px 18px;cursor:pointer;font:inherit;color:var(--erp-text);transition:transform .15s ease,box-shadow .15s ease}
+.erp-kpi:hover{transform:translateY(-2px)}
+.erp-kpi .kpi-ic{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:8px;background:var(--erp-soft);color:var(--erp-accent)}
+.erp-kpi .kpi-ic.ok{background:var(--erp-ok-soft);color:var(--erp-ok)}
+.erp-kpi .kpi-ic.warn{background:var(--erp-warn-soft);color:var(--erp-warn)}
+.erp-kpi .kpi-ic.teal{background:var(--erp-soft);color:var(--erp-teal)}
+.erp-kpi .kpi-lb{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--erp-dim)}
+.erp-kpi .kpi-vl{font-size:26px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums}
+@media(min-width:640px){.erp-kpi .kpi-vl{font-size:28px}}
+.erp-kpi .kpi-sb{font-size:13px;color:var(--erp-dim)}
+.erp-kpi.hl{background:var(--erp-strong);color:#fff;border-color:var(--erp-strong)}
+.erp-kpi.hl .kpi-lb,.erp-kpi.hl .kpi-sb{color:#a5d8e8}
+.erp-kpi.hl .kpi-ic{background:rgba(255,255,255,.15);color:#a5f3fc}
+/* Abas em pílula (lista e detalhe) */
+.erp .tabs{display:flex;gap:8px;border-bottom:0;margin:0 20px 14px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.erp .tabs::-webkit-scrollbar{display:none}
+.erp .tabs button{background:var(--erp-surface-2);border:1px solid var(--erp-border);border-bottom:1px solid var(--erp-border);border-radius:999px;padding:9px 14px;font-weight:600;font-size:.875rem;color:var(--erp-dim);margin-bottom:0;min-height:36px;white-space:nowrap}
+.erp .tabs button:hover{color:var(--erp-text)}
+.erp .tabs button.active{background:var(--erp-accent-fill);border-color:transparent;color:#fff}
+[data-theme="dark"] .erp .tabs button.active{color:#082f49}
+.erp .tabs button.tab-all.active{background:#0e7490}
+[data-theme="dark"] .erp .tabs button.tab-all.active{background:#22d3ee;color:#082f49}
+.erp .tabs button.tab-pending.active{background:#b45309}
+[data-theme="dark"] .erp .tabs button.tab-pending.active{background:#f59e0b;color:#1c1005}
+.erp .tabs button.tab-signed.active{background:#15803d}
+[data-theme="dark"] .erp .tabs button.tab-signed.active{background:#34d399;color:#052e1b}
+.erp .tabs button .cnt{background:rgba(0,0,0,.09);border-radius:999px;padding:1px 7px;font-size:11px;font-weight:700;margin-left:4px}
+.erp .tabs button.active .cnt{background:rgba(255,255,255,.25)}
+[data-theme="dark"] .erp .tabs button.active .cnt{background:rgba(0,0,0,.15)}
+/* Chips de status no padrão do ERP */
+.erp .badge{font-size:12px;font-weight:600;padding:4px 10px}
+.erp .b-ok{background:var(--erp-ok-soft);color:var(--erp-ok)}
+.erp .b-pending,.erp .b-sent{background:var(--erp-warn-soft);color:var(--erp-warn)}
+.erp .b-bad,.erp .b-refused,.erp .b-overdue{background:var(--erp-danger-soft);color:var(--erp-danger)}
+.erp .b-draft,.erp .b-archived{background:var(--erp-surface-2);color:var(--erp-dim)}
+.erp .b-info{background:var(--erp-soft);color:var(--erp-accent-ink)}
+/* Filtros dentro do cartão */
+.erp .filters{background:var(--erp-surface);border:1px solid var(--erp-border);border-radius:var(--erp-radius);box-shadow:none;margin:0 20px 14px}
+.erp .filters .f-grid label{color:var(--erp-dim)}
+/* Lista divide-y */
+.erp-list{border-top:1px solid var(--erp-border)}
+.erp-row{display:flex;gap:12px;align-items:flex-start;padding:14px 20px;border-top:1px solid var(--erp-border);cursor:pointer}
+.erp-row:first-child{border-top:0}
+.erp-row:hover{background:var(--erp-surface-2)}
+.erp-row .r-ic{width:44px;height:44px;border-radius:12px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:var(--erp-soft);color:var(--erp-accent)}
+.erp-row .r-ic.ok{background:var(--erp-ok-soft);color:var(--erp-ok)}
+.erp-row .r-ic.warn{background:var(--erp-warn-soft);color:var(--erp-warn)}
+.erp-row .r-mid{flex:1;min-width:0}
+.erp-row .r-code{font-size:14px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.erp-row .r-sub{font-size:13px;color:var(--erp-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.erp-row .r-ter{font-size:12px;color:var(--erp-dim)}
+.erp-row .r-right{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0}
+.erp-row .r-val{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+.erp-row .r-sub2{font-size:12px;color:var(--erp-dim)}
+.erp-row .r-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:560px){
+  .erp-row{flex-wrap:wrap}
+  .erp-row .r-right{width:100%;flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap}
+}
+/* Botão-pílula "Abrir" / "🔗 Link" */
+.btn-pill{display:inline-flex;align-items:center;gap:4px;background:var(--erp-soft);color:var(--erp-accent-ink);border:0;border-radius:999px;padding:7px 12px;font-size:.8rem;font-weight:700;min-height:32px;cursor:pointer;white-space:nowrap}
+.btn-pill:hover{background:var(--erp-accent-fill);color:#fff}
+[data-theme="dark"] .btn-pill:hover{color:#082f49}
+.btn-pill:disabled{opacity:.6;cursor:default}
+/* Barra de progresso de assinaturas */
+.erp-prog{height:6px;border-radius:999px;background:var(--erp-surface-2);max-width:224px;overflow:hidden;margin-top:7px}
+.erp-prog>i{display:block;height:100%;border-radius:999px;background:var(--erp-ok)}
+.erp-prog>i.warn{background:var(--erp-warn)}
+.erp-prog-lb{font-size:11px;font-weight:600;color:var(--erp-dim);margin-top:3px}
+/* Cabeçalho do detalhe */
+.erp-head{padding-bottom:16px}
+.erp-head h1{font-size:22px;font-weight:800;letter-spacing:-.01em;line-height:1.2;margin:0}
+.erp-head-t{flex:1;min-width:0}
+.erp-head .erp-sub{font-size:14px;color:var(--erp-dim);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.erp-head-chips{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.erp-prog-wrap{display:flex;align-items:center;gap:10px;padding:0 20px 4px}
+.erp-prog-wrap .erp-prog{flex:1;max-width:none;margin-top:0}
+.erp-prog-wrap span{font-size:11px;font-weight:600;color:var(--erp-dim);white-space:nowrap}
+/* Signatários no detalhe */
+.erp-signer{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--erp-border)}
+.erp-signer:first-of-type{border-top:0}
+.erp-signer .s-ic{width:36px;height:36px;border-radius:10px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:var(--erp-surface-2);color:var(--erp-dim)}
+.erp-signer .s-ic.ok{background:var(--erp-ok-soft);color:var(--erp-ok)}
+.erp-signer .s-ic.warn{background:var(--erp-warn-soft);color:var(--erp-warn)}
+.erp-signer .s-mid{flex:1;min-width:0}
+.erp-signer .s-name{font-size:14px;font-weight:700;overflow-wrap:anywhere}
+.erp-signer .s-sub{font-size:13px;color:var(--erp-dim);overflow-wrap:anywhere}
+.erp-signer .s-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0}
+/* IDs longos (ex.: hash do documento Autentique) quebram dentro do cartão */
+.erp .kv .sub,.erp .kv .v{overflow-wrap:anywhere;word-break:break-all}
+/* Filtros: campos de valor com espaço para digitar (2 colunas no desktop) */
+@media(min-width:1024px){.erp .filters .f-grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<div id="login-screen">
+  <div class="login-card">
+    <span class="logo">HYPER<span>VIEW</span></span>
+    <div class="login-sub">HyperCRM 2.0 &middot; Marketing e Eventos<br>CNPJ 49.904.720/0001-70</div>
+    <div class="login-error" id="login-error" role="alert"></div>
+    <label style="margin-top:0">Usuário</label>
+    <div class="user-pick">
+      <button type="button" id="pick-daniel" class="sel" onclick="pickUser('daniel')">Daniel</button>
+      <button type="button" id="pick-natan" onclick="pickUser('natan')">Natan</button>
+    </div>
+    <form id="login-form">
+      <label for="login-pass">Senha</label>
+      <input type="password" id="login-pass" autocomplete="current-password" required placeholder="Digite sua senha">
+      <button class="btn btn-primary btn-block" type="submit" id="login-btn" style="margin-top:16px">Entrar</button>
+    </form>
+    <p class="muted" style="text-align:center;margin-top:16px">Acesso restrito aos sócios.</p>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="app">
+  <header class="topbar">
+    <span class="logo">HYPER<span>VIEW</span></span>
+    <span class="tag">CRM 2.0</span>
+    <span class="spacer"></span>
+    <span class="who hide-sm">Olá, <b id="who-name"></b></span>
+    <button class="icon-btn" id="theme-btn" onclick="toggleTheme()" aria-label="Alternar tema claro/escuro" title="Alternar tema">◐</button>
+    <button class="btn btn-small" style="background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25);min-height:38px" onclick="logout()">Sair</button>
+  </header>
+  <div class="layout">
+    <nav class="sidebar" id="sidebar" aria-label="Menu principal">
+      <div class="sec">Principal</div>
+      <button data-nav="dashboard" onclick="go('dashboard')"><span class="ico">📊</span> Dashboard</button>
+      <button data-nav="proposals" onclick="go('proposals')"><span class="ico">📄</span> Propostas</button>
+      <button data-nav="contracts" onclick="go('contracts')"><span class="ico">📝</span> Contratos</button>
+      <button data-nav="finance" onclick="go('finance')"><span class="ico">💰</span> Financeiro</button>
+      <button data-nav="agenda" onclick="go('agenda')"><span class="ico">📅</span> Agenda de eventos</button>
+      <button data-nav="clients" onclick="go('clients')"><span class="ico">👥</span> Clientes</button>
+      <div class="sec">Fiscal</div>
+      <button data-nav="fiscal" onclick="go('fiscal')"><span class="ico">🧾</span> Faturas e NFS-e <span class="pill">NOVO</span></button>
+      <div class="sec">Sócios</div>
+      <button data-nav="settlements" onclick="go('settlements')"><span class="ico">⚖️</span> Acerto entre Sócios</button>
+      <button data-nav="settings" onclick="go('settings')"><span class="ico">⚙️</span> Configurações</button>
+    </nav>
+    <main id="view" tabindex="-1"></main>
+  </div>
+  <footer class="app-foot">Hyperview Marketing e Eventos &middot; CNPJ 49.904.720/0001-70 &middot; HyperCRM 2.0</footer>
+</div>
+
+<!-- ============ NAVEGAÇÃO INFERIOR (mobile) ============ -->
+<nav class="bottomnav" id="bottomnav" aria-label="Navegação principal">
+  <button data-nav="dashboard" onclick="go('dashboard')"><span class="ico">📊</span> Início</button>
+  <button data-nav="proposals" onclick="go('proposals')"><span class="ico">📄</span> Propostas</button>
+  <button data-nav="contracts" onclick="go('contracts')"><span class="ico">📝</span> Contratos</button>
+  <button data-nav="finance" onclick="go('finance')"><span class="ico">💰</span> Financeiro</button>
+  <button data-nav="fiscal" onclick="go('fiscal')"><span class="ico">🧾</span> Faturas</button>
+  <button onclick="openMoreSheet()"><span class="ico">⋯</span> Mais</button>
+</nav>
+
+<!-- ============ FOLHA "MAIS" ============ -->
+<div class="sheet-back" id="more-sheet" onclick="if(event.target===this)closeMoreSheet()">
+  <div class="sheet" role="dialog" aria-label="Mais módulos">
+    <div class="grab"></div>
+    <button class="opt" onclick="closeMoreSheet();go('agenda')"><span class="ico">📅</span> Agenda de eventos</button>
+    <button class="opt" onclick="closeMoreSheet();go('clients')"><span class="ico">👥</span> Clientes</button>
+    <button class="opt" onclick="closeMoreSheet();go('settlements')"><span class="ico">⚖️</span> Acerto entre Sócios</button>
+    <button class="opt" onclick="closeMoreSheet();go('settings')"><span class="ico">⚙️</span> Configurações</button>
+    <button class="opt" onclick="closeMoreSheet();toggleTheme()"><span class="ico">◐</span> Alternar tema claro / escuro</button>
+  </div>
+</div>
+
+<!-- ============ MODAL GENÉRICO ============ -->
+<div class="modal-back" id="modal-back" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modal-box" role="dialog" aria-modal="true"></div>
+</div>
+
+<div id="toast-root" aria-live="polite" style="position:fixed;left:12px;right:12px;bottom:calc(var(--bottomnav-h) + 14px);z-index:200;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none"></div>
+
+<script>
+"use strict";
+/* ================================================================
+   HyperCRM 2.0 — SPA (vanilla JS, mesma origem, /api/*)
+   Campos da API conforme deploy/worker_src.js (nomes reais do D1):
+   - clients: razao_social, nome_fantasia, cnpj, contact_name, whatsapp,
+     email, address, asaas_customer_id, asaas_sync_status (synced/pending/
+     not_synced), asaas_sync_error — cadastro cria/vincula no Asaas
+   - proposals: total_value, travel_costs, production_costs, discount,
+     start_date, end_date, event_location, event_description, valid_until
+   - contracts: contract_value, signatory_emails (texto, ";" ou ","),
+     installation_contact_name/whatsapp, billing_contact_name/email,
+     tax_value (imposto por contrato, em R$ — ver nota no relatório)
+   - settings: PUT /api/settings exige {key, value} (uma chave por vez)
+   - settlements: POST /api/settlements exige period_label
+   ================================================================ */
+const $=s=>document.querySelector(s);
+const $$=s=>Array.from(document.querySelectorAll(s));
+const BRL=new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
+const fmt=v=>BRL.format(Number(v)||0);
+const fmtDate=d=>{if(!d)return "—";const x=new Date(String(d).length<=10?d+"T12:00:00":d);return isNaN(x)?String(d):x.toLocaleDateString("pt-BR")};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const todayISO=()=>new Date().toISOString().slice(0,10);
+const daysUntil=d=>{if(!d)return null;const a=new Date(todayISO()+"T12:00:00"),b=new Date(String(d).slice(0,10)+"T12:00:00");return isNaN(b)?null:Math.round((b-a)/864e5)};
+const monthLabel=d=>{const x=new Date(String(d).slice(0,10)+"T12:00:00");return isNaN(x)?"":x.toLocaleDateString("pt-BR",{month:"long",year:"numeric"})};
+const addDays=(iso,n)=>{const x=new Date(iso+"T12:00:00");x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
+const num=v=>{const n=Number(v);return Number.isFinite(n)?n:0};
+const pick=(o,keys,def="")=>{for(const k of keys){if(o&&o[k]!==undefined&&o[k]!==null&&o[k]!=="")return o[k]}return def};
+
+const PRODUCTS=["HyperTalk","HyperHost","HyperBox","HyperBag","Painel holográfico 2x1m","Holograma 180"];
+const PROP_STATUS={Rascunho:"Rascunho",Enviado:"Enviado",Aprovado:"Aprovado",Recusado:"Recusado",Arquivado:"Arquivado"};
+const PROP_BADGE={Rascunho:"b-draft",Enviado:"b-sent",Aprovado:"b-approved",Recusado:"b-refused",Arquivado:"b-archived"};
+const CONTRACT_STATUS={Rascunho:"Rascunho",Ativo:"Ativo",Assinado:"Assinado","Concluído":"Concluído",Cancelado:"Cancelado",Arquivado:"Arquivado"};
+const EXPENSE_TYPES={transport:"Transporte",lodging:"Hospedagem",food:"Alimentação",production:"Produção",other:"Outros"};
+const BANK={bank:"461 — Asaas",agency:"0001",account:"6637857-1",holder:"Hyperview Marketing e Eventos",cnpj:"49.904.720/0001-70"};
+const NFSE_RULE_DATE="2027-01-01";           // LC 214/2025 art. 60 — NFS-e obrigatória a partir daqui
+const NFSE_NBS="111019000";                    // NBS — locação de máquinas e equipamentos sem operador
+const NFSE_SERVICE_CODE="99.04.01";            // código da LC 214/2025 para locação de bens móveis
+const NFSE_PORTAL="https://www.gov.br/nfse/pt-br";
+
+/* ---------- Sessão / API ---------- */
+let TOKEN=localStorage.getItem("hv_token")||"";
+let ME=null; try{ME=JSON.parse(localStorage.getItem("hv_user")||"null")}catch(e){ME=null}
+let SETTINGS={};
+let state={screen:"dashboard",proposal:null,contract:null,finTab:"payments",contractTab:"data",fiscalTab:"invoice",settlements:[]};
+let clientsCache=[];
+
+async function api(path,opts={}){
+  const res=await fetch(path,{...opts,headers:{...(opts.body?{"Content-Type":"application/json"}:{}),"Authorization":"Bearer "+TOKEN,...(opts.headers||{})}});
+  if(res.status===401){logout(true);throw new Error("Sessão expirada. Faça login novamente.");}
+  const text=await res.text();
+  let data=null; try{data=JSON.parse(text)}catch(e){}
+  if(!res.ok) throw new Error((data&&(data.error||data.message))||("Erro "+res.status+" em "+path));
+  return data;
+}
+async function apiBlob(path){
+  const res=await fetch(path,{headers:{"Authorization":"Bearer "+TOKEN}});
+  if(res.status===401){logout(true);throw new Error("Sessão expirada.");}
+  if(!res.ok) throw new Error("Não foi possível carregar o PDF (HTTP "+res.status+").");
+  return await res.blob();
+}
+/* Chamada tolerante: devolve {ok, data, error, status} sem lançar. */
+async function apiSoft(path,opts={}){
+  try{return{ok:true,data:await api(path,opts)}}
+  catch(e){return{ok:false,error:e.message||String(e)}}
+}
+
+/* ---------- Tema claro / escuro ---------- */
+function applyTheme(t){
+  document.documentElement.setAttribute("data-theme",t);
+  localStorage.setItem("hv_theme",t);
+}
+function toggleTheme(){
+  applyTheme(document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark");
+}
+(function initTheme(){
+  const saved=localStorage.getItem("hv_theme");
+  applyTheme(saved||(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));
+})();
+
+/* ---------- Login ---------- */
+let pickedUser="daniel";
+function pickUser(u){pickedUser=u;$("#pick-daniel").classList.toggle("sel",u==="daniel");$("#pick-natan").classList.toggle("sel",u==="natan");}
+function showLogin(msg){
+  $("#app").style.display="none";$("#bottomnav").style.display="none";$("#login-screen").style.display="flex";
+  if(msg){const e=$("#login-error");e.textContent=msg;e.style.display="block";}
+}
+function logout(expired){
+  TOKEN="";ME=null;localStorage.removeItem("hv_token");localStorage.removeItem("hv_user");
+  showLogin(expired?"Sua sessão expirou. Faça login novamente.":"");
+}
+$("#login-form").addEventListener("submit",async ev=>{
+  ev.preventDefault();
+  const btn=$("#login-btn"),err=$("#login-error");
+  err.style.display="none";btn.disabled=true;btn.textContent="Entrando…";
+  try{
+    const data=await fetch("/api/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user:pickedUser,password:$("#login-pass").value})}).then(async r=>{const t=await r.text();let j=null;try{j=JSON.parse(t)}catch(e){}if(!r.ok)throw new Error((j&&(j.error||j.message))||"Usuário ou senha inválidos.");return j});
+    TOKEN=data.token;ME=data.user||{user:pickedUser};
+    localStorage.setItem("hv_token",TOKEN);localStorage.setItem("hv_user",JSON.stringify(ME));
+    $("#login-pass").value="";
+    enterApp();
+  }catch(e){err.textContent=e.message;err.style.display="block";}
+  btn.disabled=false;btn.textContent="Entrar";
+});
+function enterApp(){
+  $("#login-screen").style.display="none";$("#app").style.display="block";
+  $("#bottomnav").style.display="";
+  $("#who-name").textContent=(ME&&(ME.name||ME.user))||pickedUser;
+  loadSettings().catch(()=>{});
+  loadClientsCache().catch(()=>{});
+  go("dashboard");
+}
+
+/* ---------- Navegação ---------- */
+function openMoreSheet(){$("#more-sheet").classList.add("open")}
+function closeMoreSheet(){$("#more-sheet").classList.remove("open")}
+/* Resolução preguiçosa: as funções de tela são declaradas nos blocos
+   seguintes; resolver no momento da navegação, não na carga. */
+function screenFn(name){
+  return {dashboard:renderDashboard,proposals:renderProposals,contracts:renderContracts,finance:renderFinance,agenda:renderAgenda,clients:renderClients,fiscal:renderFiscal,settlements:renderSettlements,settings:renderSettings}[name]||renderDashboard;
+}
+function go(screen){
+  state.screen=screen;
+  if(typeof stopContractsPoll==="function")stopContractsPoll();
+  $$("[data-nav]").forEach(b=>b.classList.toggle("active",b.dataset.nav===screen));
+  closeMoreSheet();
+  window.scrollTo(0,0);
+  screenFn(screen)();
+}
+function toast(msg,ok=true){
+  const root=$("#toast-root");if(!root)return;
+  const d=document.createElement("div");
+  d.className="alert "+(ok?"alert-ok":"alert-err");
+  d.style.cssText="pointer-events:auto;box-shadow:var(--shadow-lg);margin:0;max-width:560px;width:100%";
+  d.textContent=msg;root.appendChild(d);
+  setTimeout(()=>d.remove(),6000);
+}
+function errBox(e){return `<div class="alert alert-err">${esc(e&&e.message?e.message:e)}</div>`}
+function openModal(html){$("#modal-box").innerHTML=html;$("#modal-back").classList.add("open")}
+function closeModal(){$("#modal-back").classList.remove("open");$("#modal-box").innerHTML=""}
+function confirmModal(title,body,okLabel,onOk){
+  window._confirmOk=onOk;
+  openModal(`<h3>${esc(title)}</h3><p class="small">${body}</p>
+    <div class="btn-row"><button class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+    <button class="btn btn-danger" onclick="closeModal();window._confirmOk()">${esc(okLabel)}</button></div>`);
+}
+
+/* ---------- Configurações (cache) ---------- */
+async function loadSettings(){try{const s=await api("/api/settings");if(s&&typeof s==="object")SETTINGS=s}catch(e){/* usa vazio até o Worker responder */}}
+async function loadClientsCache(){
+  try{const r=await api("/api/clients");clientsCache=Array.isArray(r)?r:(r.items||r.clients||[])}
+  catch(e){clientsCache=[]}
+}
+function clientName(c){return c?(c.nome_fantasia||c.razao_social||c.name||c.trade_name||"—"):"—"}
+function clientById(id){return clientsCache.find(c=>String(c.id)===String(id))||null}
+function clientNameById(id){const c=clientById(id);return c?clientName(c):""}
+/* Sugestão de alíquota (settings tax_rate_suggestion): aceita "6" (%)
+   ou "0.06" (fração). Devolve {pct, amount} para um valor base, ou null. */
+function taxSuggestion(base){
+  const raw=SETTINGS.tax_rate_suggestion;
+  if(raw===undefined||raw===null||raw==="")return null;
+  const v=parseFloat(String(raw).replace(",","."));
+  if(!Number.isFinite(v)||v<=0)return null;
+  const pct=v>1?v:v*100;
+  return{pct,amount:num(base)*pct/100};
+}
+
+/* ---------- Imposto por contrato (campo editável, em R$) ---------- */
+/* O Worker persiste tax_value na coluna contracts.tax_value. O cache
+   local abaixo é só fallback, caso o contrato venha sem o campo. */
+const TAX_CACHE_KEY="hv_tax_cache";
+function taxCache(){try{return JSON.parse(localStorage.getItem(TAX_CACHE_KEY)||"{}")}catch(e){return{}}}
+function getContractTax(c){
+  if(!c)return 0;
+  if(c.tax_value!==undefined&&c.tax_value!==null&&c.tax_value!=="")return num(c.tax_value);
+  const cache=taxCache();return num(cache[String(c.id)]||0);
+}
+function setContractTax(id,value){
+  const cache=taxCache();
+  if(num(value)>0)cache[String(id)]=num(value);else delete cache[String(id)];
+  localStorage.setItem(TAX_CACHE_KEY,JSON.stringify(cache));
+}
+
+/* ================================================================
+   LISTAS INTELIGENTES — motor de filtros compartilhado
+   f = {q, status, from, to, client, min, max, sort}
+   get = {date:fn, value:fn, name:fn, status:fn, clientId:fn, hay:fn}
+   ================================================================ */
+function newFilters(){return{q:"",status:"",from:"",to:"",client:"",min:"",max:"",sort:"date-desc"}}
+function statusCounts(list,get){
+  const fn=typeof get==="function"?get:get.status;
+  const m={};for(const it of list){const s=fn(it)||"—";m[s]=(m[s]||0)+1}return m;
+}
+function applySmartFilters(list,f,get){
+  const q=(f.q||"").trim().toLowerCase();
+  const from=f.from||"",to=f.to||"";
+  const min=f.min===""||f.min===null?null:num(f.min),max=f.max===""||f.max===null?null:num(f.max);
+  let out=list.filter(it=>{
+    if(f.status&&String(get.status(it))!==f.status)return false;
+    if(f.client&&String(get.clientId(it))!==String(f.client))return false;
+    if(q&&!(get.hay(it)||"").toLowerCase().includes(q))return false;
+    const d=String(get.date(it)||"").slice(0,10);
+    if(from&&d&&d<from)return false;
+    if(to&&d&&d>to)return false;
+    if(from&&!d)return false;
+    if(to&&!d)return false;
+    const v=num(get.value(it));
+    if(min!==null&&v<min)return false;
+    if(max!==null&&v>max)return false;
+    return true;
+  });
+  const byDate=(a,b)=>String(get.date(a)||"").localeCompare(String(get.date(b)||""));
+  const byVal=(a,b)=>num(get.value(a))-num(get.value(b));
+  const byName=(a,b)=>String(get.name(a)||"").localeCompare(String(get.name(b)||""),"pt-BR");
+  switch(f.sort){
+    case"date-asc":out.sort(byDate);break;
+    case"value-desc":out.sort((a,b)=>byVal(b,a));break;
+    case"value-asc":out.sort(byVal);break;
+    case"name-asc":out.sort(byName);break;
+    case"name-desc":out.sort((a,b)=>byName(b,a));break;
+    default:out.sort((a,b)=>byDate(b,a));
+  }
+  return out;
+}
+const SORT_OPTIONS=[
+  ["date-desc","Mais recentes"],["date-asc","Mais antigos"],
+  ["value-desc","Maior valor"],["value-asc","Menor valor"],
+  ["name-asc","Nome A–Z"],["name-desc","Nome Z–A"]
+];
+/* Barra de filtros. opts: {statuses:[[v,label]], statusLabel, clients:bool,
+   dates:bool, values:bool, sorts, prefix, onDraw} — onDraw é o nome da
+   função global que redesenha a lista (string, chamada nos eventos). */
+function filterBarHTML(f,opts){
+  const p=opts.prefix;
+  const counts=opts.counts||{};
+  const statusOpts=(opts.statuses||[]).map(([v,l])=>{
+    const n=counts[v];const label=n!==undefined?`${l} (${n})`:l;
+    return `<option value="${esc(v)}" ${f.status===v?"selected":""}>${esc(label)}</option>`;
+  }).join("");
+  return `<div class="filters" role="search">
+    <div class="f-grid">
+      <div class="wide"><label for="${p}-q">Buscar</label>
+        <input id="${p}-q" type="search" placeholder="${esc(opts.placeholder||"Buscar…")}" value="${esc(f.q)}"
+          oninput="window['${p}'].q=this.value;${opts.onDraw}()"></div>
+      ${opts.statuses?`<div><label for="${p}-st">${esc(opts.statusLabel||"Status")}</label>
+        <select id="${p}-st" onchange="window['${p}'].status=this.value;${opts.onDraw}()">
+          <option value="">Todos (${(opts.total??0)})</option>${statusOpts}</select></div>`:""}
+      ${opts.clients?`<div><label for="${p}-cl">Cliente</label>
+        <select id="${p}-cl" onchange="window['${p}'].client=this.value;${opts.onDraw}()">
+          <option value="">Todos os clientes</option>
+          ${clientsCache.map(c=>`<option value="${c.id}" ${String(f.client)===String(c.id)?"selected":""}>${esc(clientName(c))}</option>`).join("")}
+        </select></div>`:""}
+      ${opts.dates?`<div><label>Período</label><div class="f-dates">
+        <input type="date" id="${p}-from" value="${esc(f.from)}" aria-label="Data inicial" onchange="window['${p}'].from=this.value;${opts.onDraw}()">
+        <input type="date" id="${p}-to" value="${esc(f.to)}" aria-label="Data final" onchange="window['${p}'].to=this.value;${opts.onDraw}()">
+      </div></div>`:""}
+      ${opts.values?`<div><label>Faixa de valor (R$)</label><div class="f-values">
+        <input type="number" id="${p}-min" min="0" step="0.01" placeholder="Mín." value="${esc(f.min)}" aria-label="Valor mínimo" oninput="window['${p}'].min=this.value;${opts.onDraw}()">
+        <input type="number" id="${p}-max" min="0" step="0.01" placeholder="Máx." value="${esc(f.max)}" aria-label="Valor máximo" oninput="window['${p}'].max=this.value;${opts.onDraw}()">
+      </div></div>`:""}
+      <div><label for="${p}-sort">Ordenar por</label>
+        <select id="${p}-sort" onchange="window['${p}'].sort=this.value;${opts.onDraw}()">
+          ${(opts.sorts||SORT_OPTIONS).map(([v,l])=>`<option value="${v}" ${f.sort===v?"selected":""}>${l}</option>`).join("")}
+        </select></div>
+    </div>
+    <div class="f-foot">
+      <span class="f-count" id="${p}-count"></span>
+      <button class="btn btn-ghost btn-small" onclick="Object.assign(window['${p}'],newFilters(),{_type:''});${opts.onDraw}(true)">Limpar filtros</button>
+    </div>
+  </div>`;
+}
+function setFilterCount(prefix,shown,total){
+  const el=document.getElementById(prefix+"-count");
+  if(el)el.textContent=shown===total?`${total} registro(s)`:`${shown} de ${total} registro(s)`;
+}
+</script>
+
+<script>
+/* ================= DASHBOARD ================= */
+async function renderDashboard(){
+  const v=$("#view");
+  v.innerHTML=`<div class="page-head"><h1>Dashboard</h1><p class="sub">Visão geral da Hyperview Marketing e Eventos</p></div><div id="dash"></div>`;
+  const el=$("#dash"); el.innerHTML=`<div class="card empty">Carregando…</div>`;
+  try{
+    const d=await api("/api/dashboard");
+    const completed=num(d.concluded_value??d.completed_contracts_value??d.completed_value);
+    const receivable=num(d.receivable_value??d.receivable??d.to_receive);
+    const received=num(d.received_value??d.received??d.paid);
+    const openProps=num(d.open_proposals_count??d.open_proposals);
+    const openValue=num(d.open_proposals_value);
+    const monthly=d.monthly||[];
+    const maxM=Math.max(1,...monthly.map(m=>num(m.value??m.total)));
+    const upcoming=d.upcoming_events||[];
+    const monthName=m=>{const p=String(m.month||m.label||"").split("-");const names=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];return p.length>1?names[num(p[1])-1]+"/"+p[0].slice(2):String(m.month||m.label||"")};
+    el.innerHTML=`
+    <div class="grid-kpi">
+      <div class="kpi accent"><div class="k-label">Contratos concluídos</div><div class="k-value">${fmt(completed)}</div><div class="k-sub">valor total concluído</div></div>
+      <div class="kpi"><div class="k-label">A receber</div><div class="k-value">${fmt(receivable)}</div><div class="k-sub">cobranças pendentes (Asaas)</div></div>
+      <div class="kpi"><div class="k-label">Recebido</div><div class="k-value">${fmt(received)}</div><div class="k-sub">pagamentos recebidos (Asaas)</div></div>
+      <div class="kpi"><div class="k-label">Propostas abertas</div><div class="k-value">${openProps}</div><div class="k-sub">${fmt(openValue)} em aberto</div></div>
+    </div>
+    <div class="card"><h3>Receita mensal — contratos concluídos</h3>
+      ${monthly.length?`<div class="bars">${monthly.map(m=>{const val=num(m.value??m.total);const h=Math.max(3,Math.round(val/maxM*120));return `<div class="bar-col"><span class="bar-v">${fmt(val)}</span><div class="bar" style="height:${h}px"></div><span class="bar-m">${esc(monthName(m))}</span></div>`}).join("")}</div>`:`<p class="muted">Sem dados mensais.</p>`}
+    </div>
+    <div class="card"><h3>Próximos eventos</h3>
+      ${upcoming.length?`<div class="tbl" style="--cols:1fr 1.4fr 1.2fr .8fr .9fr">
+        <div class="thead"><div>Código</div><div>Cliente</div><div>Data</div><div>Produtos</div><div class="num">Valor</div></div>
+        ${upcoming.map(e=>{const dt=e.start_date||e.event_date||e.date;const n=daysUntil(dt);return `<div class="trow">
+          <div class="cell" data-l="Código"><b>${esc(e.code||"—")}</b></div>
+          <div class="cell" data-l="Cliente">${esc(e.client||e.client_name||"—")}<div class="sub">${esc(e.city||"")}</div></div>
+          <div class="cell" data-l="Data"><b>${fmtDate(dt)}</b>${n!=null?`<div class="sub countdown">${n===0?"Hoje!":n===1?"Amanhã":"Faltam "+n+" dias"}</div>`:""}</div>
+          <div class="cell" data-l="Produtos">${esc(e.products||e.product||"—")}</div>
+          <div class="cell num" data-l="Valor">${fmt(e.value??e.total)}</div>
+        </div>`}).join("")}</div>`
+      :`<p class="muted">Nenhum evento futuro.</p>`}
+      <div class="btn-row"><button class="btn btn-ghost" onclick="go('agenda')">Ver agenda completa</button></div>
+    </div>`;
+  }catch(e){el.innerHTML=errBox(e)+`<p class="muted">Verifique se o Worker está no ar.</p>`}
+}
+
+/* ================= AGENDA ================= */
+let agendaList=[],agendaF=newFilters();window.agendaF=agendaF;
+async function renderAgenda(){
+  const v=$("#view");
+  v.innerHTML=`<div class="page-head"><h1>Agenda de eventos</h1><p class="sub">Eventos futuros — propostas enviadas/aprovadas e contratos</p></div><div id="ag-filters"></div><div id="ag"></div>`;
+  const el=$("#ag");el.innerHTML=`<div class="card empty">Carregando…</div>`;
+  try{
+    let events=[];
+    try{const d=await api("/api/dashboard");events=(d.upcoming_events||[]).map(e=>({code:e.code,client_name:e.client||e.client_name,client_id:null,event_date:e.start_date||e.event_date,city:e.city,value:e.value??e.total,products:e.products||e.product||"",status:"Enviado"}))}catch(e){}
+    if(!events.length){
+      const ps=await api("/api/proposals?status=Aprovado").catch(()=>[]);
+      const arr=Array.isArray(ps)?ps:(ps.items||ps.proposals||[]);
+      events=arr.map(p=>({code:p.code,client_name:p.client_name,client_id:p.client_id,event_date:p.start_date,city:p.event_location,value:p.total_value,products:(p.items||[]).map(i=>i.product).join(", "),status:p.status}));
+    }
+    agendaList=events.filter(e=>!e.event_date||daysUntil(e.event_date)>=0);
+    drawAgenda(true);
+  }catch(e){el.innerHTML=errBox(e)}
+}
+function drawAgenda(rebuild){
+  const box=$("#ag-filters");if(!box)return;
+  const counts=statusCounts(agendaList,e=>e.status||"—");
+  if(rebuild||!box.dataset.built){
+    box.innerHTML=filterBarHTML(agendaF,{prefix:"agendaF",onDraw:"drawAgenda",
+      placeholder:"Buscar por cliente, código ou cidade…",
+      statuses:[["Enviado","Enviado"],["Aprovado","Aprovado"]],counts,total:agendaList.length,
+      clients:true,dates:true,values:true});
+    box.dataset.built="1";
+  }else{
+    const sel=$("#agendaF-st");
+    if(sel){sel.innerHTML=`<option value="">Todos (${agendaList.length})</option>`+Object.entries(counts).map(([s,n])=>`<option value="${esc(s)}" ${agendaF.status===s?"selected":""}>${esc(s)} (${n})</option>`).join("")}
+  }
+  const get={date:e=>e.event_date,value:e=>e.value,name:e=>e.client_name,status:e=>e.status,clientId:e=>e.client_id,
+    hay:e=>[e.code,e.client_name,e.city,e.products].join(" ")};
+  const list=applySmartFilters(agendaList,agendaF,get);
+  setFilterCount("agendaF",list.length,agendaList.length);
+  const el=$("#ag");
+  el.innerHTML=list.length?`<div class="tbl" style="--cols:.9fr 1.4fr 1fr 1.2fr .9fr .9fr">
+    <div class="thead"><div>Data</div><div>Cliente</div><div>Cidade</div><div>Produtos</div><div>Contagem</div><div class="num">Valor</div></div>
+    ${list.map(e=>{const n=daysUntil(e.event_date);return `<div class="trow">
+      <div class="cell" data-l="Data"><b>${fmtDate(e.event_date)}</b></div>
+      <div class="cell" data-l="Cliente">${esc(e.client_name||"—")}<div class="sub">${esc(e.code||"")}</div></div>
+      <div class="cell" data-l="Cidade">${esc(e.city||"—")}</div>
+      <div class="cell" data-l="Produtos">${esc(e.products||"—")}</div>
+      <div class="cell" data-l="Contagem">${n==null?"—":n===0?`<span class="countdown">Hoje!</span>`:n===1?`<span class="countdown">Amanhã</span>`:`<span class="countdown">Faltam ${n} dias</span>`}</div>
+      <div class="cell num" data-l="Valor">${fmt(e.value)}</div>
+    </div>`}).join("")}</div>`
+    :`<div class="card empty"><div class="big">📅</div>Nenhum evento encontrado com esses filtros.</div>`;
+}
+</script>
+
+<script>
+/* ================= PROPOSTAS ================= */
+let propList=[],propF=newFilters();window.propF=propF;
+async function renderProposals(){
+  const v=$("#view");
+  v.innerHTML=`<div class="page-head"><h1>Propostas</h1><button class="btn btn-primary" onclick="proposalForm()">+ Nova proposta</button></div>
+  <div id="prop-filters"></div><div id="plist"></div>`;
+  try{const r=await api("/api/proposals");propList=Array.isArray(r)?r:(r.items||r.proposals||[]);}catch(e){$("#plist").innerHTML=errBox(e);return}
+  drawPropList(true);
+}
+function drawPropList(rebuild){
+  const box=$("#prop-filters");if(!box)return;
+  const counts=statusCounts(propList,p=>p.status||"—");
+  if(rebuild||!box.dataset.built){
+    box.innerHTML=filterBarHTML(propF,{prefix:"propF",onDraw:"drawPropList",
+      placeholder:"Buscar por cliente, código ou cidade…",
+      statuses:Object.keys(PROP_STATUS).map(k=>[k,PROP_STATUS[k]]),counts,total:propList.length,
+      clients:true,dates:true,values:true});
+    box.dataset.built="1";
+  }else{
+    const sel=$("#propF-st");
+    if(sel){sel.innerHTML=`<option value="">Todos (${propList.length})</option>`+Object.keys(PROP_STATUS).map(k=>`<option value="${k}" ${propF.status===k?"selected":""}>${PROP_STATUS[k]} (${counts[k]||0})</option>`).join("")}
+  }
+  const get={date:p=>p.start_date,value:p=>p.total_value,name:p=>p.client_name,status:p=>p.status,clientId:p=>p.client_id,
+    hay:p=>[p.code,p.client_name,p.event_location,p.event_description].join(" ")};
+  const list=applySmartFilters(propList,propF,get);
+  setFilterCount("propF",list.length,propList.length);
+  $("#plist").innerHTML=list.length?`<div class="tbl" style="--cols:.9fr 1.5fr 1.1fr .8fr .8fr auto">
+    <div class="thead"><div>Código</div><div>Cliente</div><div>Evento</div><div>Status</div><div class="num">Valor</div><div></div></div>
+    ${list.map(p=>`<div class="trow">
+      <div class="cell" data-l="Código"><b>${esc(p.code||"—")}</b></div>
+      <div class="cell" data-l="Cliente">${esc(p.client_name||"—")}</div>
+      <div class="cell" data-l="Evento">${fmtDate(p.start_date)}${p.event_location?`<div class="sub">${esc(p.event_location)}</div>`:""}</div>
+      <div class="cell" data-l="Status"><span class="badge ${PROP_BADGE[p.status]||"b-draft"}">${PROP_STATUS[p.status]||p.status||"—"}</span></div>
+      <div class="cell num" data-l="Valor">${fmt(p.total_value)}</div>
+      <div class="cell actions no-label"><button class="btn btn-ghost btn-small" onclick="proposalDetail('${p.id}')">Abrir</button></div>
+    </div>`).join("")}</div>`
+    :`<div class="card empty"><div class="big">📄</div>Nenhuma proposta encontrada com esses filtros.</div>`;
+}
+function proposalDays(){
+  const s=$("#p-start").value,e=$("#p-end").value;
+  if(!s||!e)return 1;
+  return Math.max(1,Math.round((new Date(e+"T12:00:00")-new Date(s+"T12:00:00"))/864e5)+1);
+}
+function calcProposalTotal(){
+  let items=0;
+  $$("#pitems .item-row").forEach(r=>{
+    const qty=num(r.querySelector(".it-qty").value)||0;
+    const daily=num(r.querySelector(".it-daily").value)||0;
+    items+=qty*daily*proposalDays();
+  });
+  const disp=num($("#p-displacement").value);
+  const prod=num($("#p-production").value);
+  const disc=num($("#p-discount").value);
+  const total=Math.max(0,items+disp+prod-disc);
+  const t=$("#p-total");if(t)t.textContent=fmt(total);
+  const h=$("#p-half");if(h)h.textContent=fmt(total/2);
+  const h2=$("#p-half2");if(h2)h2.textContent=fmt(total/2);
+  const d=$("#p-days");if(d)d.value=proposalDays();
+  return total;
+}
+function itemRowHTML(it={}){
+  return `<div class="item-row">
+    <select class="it-prod" aria-label="Produto">${PRODUCTS.map(p=>`<option ${it.product===p?"selected":""}>${p}</option>`).join("")}</select>
+    <input type="number" class="it-qty" min="1" value="${it.quantity||1}" placeholder="Qtd" aria-label="Quantidade" oninput="calcProposalTotal()">
+    <input type="number" class="it-daily" min="0" step="0.01" value="${it.daily_rate??""}" placeholder="Diária (R$)" aria-label="Diária em reais" oninput="calcProposalTotal()">
+    <button type="button" class="btn btn-ghost btn-small rm" aria-label="Remover item" onclick="this.closest('.item-row').remove();calcProposalTotal()">✕</button>
+  </div>`;
+}
+async function proposalForm(id){
+  let p=null;
+  if(id){p=propList.find(x=>String(x.id)===String(id))||await api("/api/proposals/"+id).catch(()=>null);}
+  const v=$("#view");
+  const items=(p?.items?.length?p.items:[{product:"HyperTalk",quantity:1,daily_rate:12900}]);
+  v.innerHTML=`<div class="page-head"><h1>${p?"Editar proposta "+esc(p.code||""):"Nova proposta"}</h1></div>
+  <div class="card"><form id="pform">
+    <div class="row">
+      <div><label for="p-client-search">Cliente *</label>
+        <div class="client-search">
+          <input id="p-client-search" placeholder="Digite 3 letras do nome ou o CNPJ…" autocomplete="off">
+          <input type="hidden" id="p-client">
+          <div id="p-client-results" class="client-search-results" style="display:none"></div>
+        </div>
+        <p class="hint">Busque por nome, nome fantasia ou CNPJ. Não achou? <a href="#" onclick="clientForm();return false">Cadastre o cliente</a>.</p></div>
+      <div><label for="p-status">Status</label><select id="p-status">${Object.keys(PROP_STATUS).map(k=>`<option value="${k}" ${p?.status===k?"selected":""}>${PROP_STATUS[k]}</option>`).join("")}</select></div>
+    </div>
+    <div class="row">
+      <div><label for="p-start">Início do evento *</label><input type="date" id="p-start" required value="${(p?.start_date||"").slice(0,10)}" onchange="calcProposalTotal()"></div>
+      <div><label for="p-end">Fim do evento *</label><input type="date" id="p-end" required value="${(p?.end_date||"").slice(0,10)}" onchange="calcProposalTotal()"></div>
+      <div><label for="p-days">Diárias</label><input type="number" id="p-days" min="1" value="1" readonly></div>
+      <div><label for="p-valid">Validade da proposta</label><input type="date" id="p-valid" value="${(p?.valid_until||"").slice(0,10)}"></div>
+    </div>
+    <div><label for="p-city">Local / cidade do evento *</label><input id="p-city" required value="${esc(p?.event_location||"")}" placeholder="Ex.: Expo Center Norte — São Paulo/SP"></div>
+    <label>Itens (produto × quantidade × diária)</label>
+    <div id="pitems">${items.map(itemRowHTML).join("")}</div>
+    <button type="button" class="btn btn-ghost btn-small" onclick="document.querySelector('#pitems').insertAdjacentHTML('beforeend',itemRowHTML());calcProposalTotal()">+ Adicionar item</button>
+    <div class="row">
+      <div><label for="p-displacement">Deslocamento técnico (valor único global) *</label><input type="number" id="p-displacement" min="0" step="0.01" value="${p?.travel_costs??0}" oninput="calcProposalTotal()"><p class="hint">Nunca detalhar passagem, hotel, Uber ou alimentação.</p></div>
+      <div><label for="p-production">Produção (R$)</label><input type="number" id="p-production" min="0" step="0.01" value="${p?.production_costs??0}" oninput="calcProposalTotal()"></div>
+      <div><label for="p-discount">Desconto (R$)</label><input type="number" id="p-discount" min="0" step="0.01" value="${p?.discount??0}" oninput="calcProposalTotal()"></div>
+    </div>
+    <label for="p-desc">Descrição / escopo</label>
+    <textarea id="p-desc" rows="3" placeholder="Escopo do evento, entregas, observações…">${esc(p?.event_description||"")}</textarea>
+    <div class="total-box">
+      <div class="line"><span>Total da proposta</span><b id="p-total">—</b></div>
+      <div class="split-box">
+        <div>50% na reserva<br><b id="p-half">—</b></div>
+        <div>50% até o dia anterior à montagem<br><b id="p-half2">—</b></div>
+      </div>
+      <p class="hint">Pagamento: 50% para reservar a data + 50% até o dia anterior à montagem.</p>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="btn btn-ghost" onclick="go('proposals')">Cancelar</button>
+      <button class="btn btn-primary" type="submit">${p?"Salvar alterações":"Criar proposta"}</button>
+    </div>
+  </form></div>`;
+  const pSearch=$("#p-client-search"),pHidden=$("#p-client"),pResults=$("#p-client-results");
+  let pSearchTimer=null,pSelected=null,pSearchSeq=0;
+  function pSelectClient(c){
+    pSelected=c;pHidden.value=c.id;
+    pSearch.value=clientName(c)+(c.cnpj?(" — "+c.cnpj):"");
+    pResults.style.display="none";pResults.innerHTML="";
+  }
+  function pClearClient(){pSelected=null;pHidden.value="";}
+  async function pDoSearch(q){
+    const query=q.trim();
+    if(query.length<3){pResults.style.display="none";pResults.innerHTML="";return}
+    const mySeq=++pSearchSeq;
+    const sq=/^[\d./-]+$/.test(query)?query.replace(/\D/g,""):query;
+    pResults.innerHTML=`<div class="csr-empty">Buscando…</div>`;pResults.style.display="block";
+    try{
+      const r=await api("/api/clients?search="+encodeURIComponent(sq));
+      if(mySeq!==pSearchSeq)return;
+      const cs=(Array.isArray(r)?r:(r.items||r.clients||[])).slice(0,8);
+      if(!cs.length){pResults.innerHTML=`<div class="csr-empty">Nenhum cliente encontrado para “${esc(query)}”. <a href="#" onclick="clientForm();return false">Cadastrar novo cliente</a></div>`;return}
+      pResults.innerHTML=cs.map(c=>`<button type="button" class="csr-item" data-id="${c.id}"><b>${esc(clientName(c))}</b><span class="sub">CNPJ ${esc(c.cnpj||"—")}${c.address?(" · "+esc(c.address)):""}</span></button>`).join("");
+      pResults.querySelectorAll(".csr-item").forEach(b=>b.addEventListener("click",()=>{
+        const c=cs.find(x=>String(x.id)===String(b.dataset.id));if(c)pSelectClient(c);
+      }));
+    }catch(e){
+      if(mySeq!==pSearchSeq)return;
+      pResults.innerHTML=`<div class="csr-empty">Erro ao buscar clientes. Tente novamente.</div>`;
+    }
+  }
+  pSearch.addEventListener("input",()=>{
+    if(pSelected&&pSearch.value!==clientName(pSelected)+(pSelected.cnpj?(" — "+pSelected.cnpj):""))pClearClient();
+    clearTimeout(pSearchTimer);pSearchTimer=setTimeout(()=>pDoSearch(pSearch.value),250);
+  });
+  pSearch.addEventListener("focus",()=>{if(pSearch.value.trim().length>=3)pDoSearch(pSearch.value)});
+  pSearch.addEventListener("blur",()=>{setTimeout(()=>{pResults.style.display="none"},200)});
+  pSearch.addEventListener("keydown",e=>{
+    if(e.key==="Escape"){pResults.style.display="none"}
+    if(e.key==="Enter"){e.preventDefault();const first=pResults.querySelector(".csr-item");if(first)first.click();else pDoSearch(pSearch.value)}
+  });
+  if(p?.client_id){
+    try{const c=await api("/api/clients/"+p.client_id);pSelectClient(c)}catch(e){}
+  }
+  calcProposalTotal();
+  $("#pform").addEventListener("submit",async ev=>{
+    ev.preventDefault();
+    if(!$("#p-client").value){toast("Selecione um cliente (digite 3 letras ou o CNPJ).",false);return}
+    const items=$$("#pitems .item-row").map(r=>({product:r.querySelector(".it-prod").value,quantity:num(r.querySelector(".it-qty").value)||1,daily_rate:num(r.querySelector(".it-daily").value)||0}));
+    const total=calcProposalTotal();
+    const payload={
+      client_id:$("#p-client").value,status:$("#p-status").value,
+      start_date:$("#p-start").value,end_date:$("#p-end").value,
+      event_location:$("#p-city").value,valid_until:$("#p-valid").value||null,
+      items,travel_costs:num($("#p-displacement").value),production_costs:num($("#p-production").value),
+      discount:num($("#p-discount").value),total_value:total,event_description:$("#p-desc").value
+    };
+    try{
+      if(p){await api("/api/proposals/"+p.id,{method:"PUT",body:JSON.stringify(payload)});toast("Proposta atualizada.");}
+      else{await api("/api/proposals",{method:"POST",body:JSON.stringify(payload)});toast("Proposta criada.");}
+      go("proposals");
+    }catch(e){toast(e.message,false)}
+  });
+}
+async function proposalDetail(id){
+  const p=propList.find(x=>String(x.id)===String(id))||await api("/api/proposals/"+id).catch(()=>null);
+  if(!p){toast("Proposta não encontrada.",false);return}
+  const v=$("#view");
+  const items=p.items||[];
+  const days=Math.max(1,Math.round((new Date((p.end_date||p.start_date)+"T12:00:00")-new Date((p.start_date||p.end_date)+"T12:00:00"))/864e5)+1||1);
+  const half=num(p.total_value)/2;
+  const cl=p.client||clientById(p.client_id);
+  v.innerHTML=`<div class="page-head"><h1>Proposta ${esc(p.code||"")}</h1>
+    <span class="badge ${PROP_BADGE[p.status]||"b-draft"}">${PROP_STATUS[p.status]||p.status}</span></div>
+  <div class="card">
+    <div class="kv">
+      <div><div class="k">Cliente</div><div class="v">${esc(p.client_name||clientName(cl))}</div><div class="sub muted">${esc(cl?.cnpj||"")}</div></div>
+      <div><div class="k">Evento</div><div class="v">${fmtDate(p.start_date)} a ${fmtDate(p.end_date)}</div><div class="sub muted">${esc(p.event_location||"—")} · ${days} diária(s)</div></div>
+      <div><div class="k">Validade</div><div class="v">${fmtDate(p.valid_until)||"—"}</div></div>
+    </div>
+    <h2>Itens</h2>
+    <div class="tbl" style="--cols:2fr .6fr .8fr 1fr">
+      <div class="thead"><div>Produto</div><div>Qtd</div><div>Diária</div><div class="num">Subtotal</div></div>
+      ${items.map(i=>`<div class="trow"><div class="cell" data-l="Produto">${esc(i.product)}</div><div class="cell" data-l="Qtd">${i.quantity}</div><div class="cell" data-l="Diária">${fmt(i.daily_rate)}</div><div class="cell num" data-l="Subtotal">${fmt(num(i.quantity)*num(i.daily_rate)*days)}</div></div>`).join("")||`<div class="trow"><div class="cell wide muted">Sem itens.</div></div>`}
+    </div>
+    <div class="total-box">
+      <div class="line"><span>Deslocamento técnico</span><b>${fmt(p.travel_costs)}</b></div>
+      <div class="line"><span>Produção</span><b>${fmt(p.production_costs)}</b></div>
+      <div class="line"><span>Desconto</span><b>− ${fmt(p.discount)}</b></div>
+      <div class="line grand"><span>Total</span><span>${fmt(p.total_value)}</span></div>
+      <div class="split-box"><div>50% na reserva<br><b>${fmt(half)}</b></div><div>50% até o dia anterior à montagem<br><b>${fmt(half)}</b></div></div>
+    </div>
+    ${p.event_description?`<h2>Descrição</h2><p>${esc(p.event_description)}</p>`:""}
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="go('proposals')">← Voltar</button>
+      <button class="btn btn-primary" onclick="proposalForm('${p.id}')">Editar</button>
+      <button class="btn btn-ghost" onclick="downloadProposalPdf('${p.id}','${esc(p.code||"proposta")}')">Baixar PDF</button>
+      ${p.status==="Aprovado"?`<button class="btn btn-accent2" onclick="createContractFromProposal('${p.id}')">Gerar contrato</button>`:""}
+      <button class="btn btn-danger" onclick="archiveProposal('${p.id}')">Arquivar</button>
+    </div>
+  </div>`;
+}
+async function downloadProposalPdf(id, code) {
+  try {
+    const blob = await apiBlob("/api/proposals/" + id + "/pdf");
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = (code || "proposta") + ".pdf"; a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+    toast("PDF da proposta baixado.");
+  } catch (e) { toast(e.message || "Não foi possível baixar o PDF.", false); }
+}
+async function archiveProposal(id){
+  confirmModal("Arquivar proposta?","A proposta passa para o status Arquivado e sai das listas de propostas abertas.","Arquivar",async()=>{
+    try{await api("/api/proposals/"+id,{method:"DELETE"});toast("Proposta arquivada.");go("proposals")}catch(e){toast(e.message,false)}
+  });
+}
+async function createContractFromProposal(pid){
+  const p=propList.find(x=>String(x.id)===String(pid))||await api("/api/proposals/"+pid).catch(()=>null);
+  if(!p){toast("Proposta não encontrada.",false);return}
+  try{
+    /* O Worker não copia valores da proposta: enviamos tudo explicitamente. */
+    const c=await api("/api/contracts",{method:"POST",body:JSON.stringify({
+      proposal_id:p.id,client_id:p.client_id,status:"Ativo",
+      items:p.items||[],travel_costs:num(p.travel_costs),production_costs:num(p.production_costs),
+      discount:num(p.discount),contract_value:num(p.total_value)
+    })});
+    toast("Contrato criado a partir da proposta.");
+    if(c&&c.id)contractDetail(c.id);else go("contracts");
+  }catch(e){toast("Não foi possível gerar o contrato: "+e.message,false)}
+}
+</script>
+
+<script>
+/* ================= CONTRATOS ================= */
+let contractList=[],contractF=newFilters();window.contractF=contractF;
+let contractSigFilter="all"; /* 'all' | 'pending' | 'signed' — grupos da área de Contratos */
+function contractSigGroup(c){return (c.signed_at||c.status==="Assinado")?"signed":"pending"}
+/* Estado de assinatura de um contrato, vindo da API da Autentique:
+   cada signatário traz viewed_at (visualizou/abriu), signed_at (assinou)
+   e rejected_at (rejeitou). Fonte: c.signature (consulta ao vivo) ou
+   c.signature_state (último estado gravado no D1 — atualizado pelo
+   webhook em tempo real e pelo "Atualizar status"). */
+function contractSigState(c){
+  let s=c.signature||null;
+  if(!s&&c.signature_state){try{s=JSON.parse(c.signature_state);}catch(e){s=null;}}
+  if(!s||!Array.isArray(s.signers))return null;
+  return s;
+}
+function contractSigBadge(c){
+  if(!c.autentique_document_id)return null;
+  if(c.signed_at||c.status==="Assinado"||c.status==="Concluído")return{label:"Assinado",cls:"b-ok"};
+  const s=contractSigState(c);
+  if(!s)return{label:"Aguardando assinatura",cls:"b-pending"};
+  const sg=s.signers||[];
+  if(sg.some(x=>x.rejected_at)||s.status==="rejected")return{label:"Rejeitado",cls:"b-bad"};
+  if(s.finished||s.status==="signed")return{label:"Assinado",cls:"b-ok"};
+  const signed=sg.filter(x=>x.signed_at).length;
+  if(signed>0)return{label:"Assinado "+signed+" de "+sg.length,cls:"b-pending"};
+  if(sg.some(x=>x.viewed_at))return{label:"Visualizado",cls:"b-pending"};
+  return{label:"Aguardando assinatura",cls:"b-pending"};
+}
+/* Ícones Lucide inline (stroke currentColor) usados na área de Contratos. */
+const IC={
+  file:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>',
+  pen:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+  user:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+  pin:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>',
+  card:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>',
+  cal:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>',
+  check:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>',
+  clock:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+  wallet:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>'
+};
+/* Progresso de assinaturas de um contrato (X de Y) a partir do estado. */
+function contractSigProgress(c){
+  const s=contractSigState(c);
+  if(!s||!Array.isArray(s.signers)||!s.signers.length)return null;
+  const done=s.signers.filter(x=>x.signed_at).length;
+  return{done,total:s.signers.length,pct:Math.round(done/s.signers.length*100)};
+}
+async function renderContracts(){
+  const v=$("#view");
+  v.innerHTML=`<div class="erp">
+  <div class="page-head"><h1>Contratos</h1><p class="sub">Assinaturas e documentos — atualizado em tempo real</p><div class="btn-row"><button class="btn btn-ghost" onclick="refreshPendingSignatures(true)">↻ Atualizar status</button><button class="btn btn-primary" onclick="contractForm()">+ Novo contrato</button></div></div>
+  <div id="con-kpis" class="erp-kpis"></div>
+  <div class="erp-card">
+    <div class="erp-sec"><span class="sec-ic">${IC.file}</span><h2>Contratos</h2><div class="sec-right"><span class="sec-sub" id="con-count"></span></div></div>
+    <div id="con-sig-tabs"></div>
+    <div id="con-filters"></div><div id="clist"></div>
+  </div></div>`;
+  try{const r=await api("/api/contracts");contractList=Array.isArray(r)?r:(r.items||r.contracts||[]);}catch(e){$("#clist").innerHTML=errBox(e);return}
+  drawContractList(true);
+  /* Status em tempo real: ao abrir a área, consulta a Autentique dos
+     contratos com documento enviado e ainda não assinados. */
+  refreshPendingSignatures();
+  startContractsPoll();
+}
+let contractsPoll=null;
+function stopContractsPoll(){if(contractsPoll){clearInterval(contractsPoll);contractsPoll=null;}}
+/* Atualização ao vivo da lista: a cada 30 s recarrega os contratos e
+   redesenha só se algo mudou (o webhook já atualizou o D1 em segundos).
+   Para quando sair da tela de Contratos. */
+function startContractsPoll(){
+  stopContractsPoll();
+  contractsPoll=setInterval(async()=>{
+    if(state.screen!=="contracts")return stopContractsPoll();
+    try{
+      const r=await api("/api/contracts");
+      const list=Array.isArray(r)?r:(r.items||r.contracts||[]);
+      if(!Array.isArray(list)||!list.length)return;
+      const fp=cs=>cs.map(c=>c.id+"|"+(c.status||"")+"|"+(c.signed_at||"")+"|"+(c.signature_state||"")).join(";");
+      if(fp(list)!==fp(contractList)){
+        const before=contractList.filter(c=>c.status==="Assinado"||c.status==="Concluído").length;
+        contractList=list;
+        drawSigTabs();drawContractList(false);
+        const after=contractList.filter(c=>c.status==="Assinado"||c.status==="Concluído").length;
+        if(after>before)toast((after-before)+" contrato(s) assinado(s) — movido(s) para Assinados.");
+      }
+    }catch(e){}
+  },30000);
+}
+function drawSigTabs(){
+  const el=$("#con-sig-tabs");if(!el)return;
+  const signed=contractList.filter(c=>contractSigGroup(c)==="signed").length;
+  const pending=contractList.length-signed;
+  el.innerHTML=`<div class="tabs" role="tablist">
+    <button class="tab-all ${contractSigFilter==="all"?"active":""}" onclick="setContractSigFilter('all')">Todos<span class="cnt">${contractList.length}</span></button>
+    <button class="tab-pending ${contractSigFilter==="pending"?"active":""}" onclick="setContractSigFilter('pending')">Pendentes de assinatura<span class="cnt">${pending}</span></button>
+    <button class="tab-signed ${contractSigFilter==="signed"?"active":""}" onclick="setContractSigFilter('signed')">Assinados<span class="cnt">${signed}</span></button>
+  </div>`;
+}
+function drawContractKpis(){
+  const el=$("#con-kpis");if(!el)return;
+  const signed=contractList.filter(c=>contractSigGroup(c)==="signed").length;
+  const pending=contractList.length-signed;
+  const total=contractList.reduce((a,c)=>a+num(c.contract_value),0);
+  el.innerHTML=`
+  <button class="erp-kpi hl" onclick="setContractSigFilter('all')"><span class="kpi-ic">${IC.file}</span><span class="kpi-lb">Todos</span><span class="kpi-vl">${contractList.length}</span><span class="kpi-sb">contratos no CRM</span></button>
+  <button class="erp-kpi" onclick="setContractSigFilter('pending')"><span class="kpi-ic warn">${IC.clock}</span><span class="kpi-lb">Pendentes</span><span class="kpi-vl">${pending}</span><span class="kpi-sb">aguardando assinatura</span></button>
+  <button class="erp-kpi" onclick="setContractSigFilter('signed')"><span class="kpi-ic ok">${IC.check}</span><span class="kpi-lb">Assinados</span><span class="kpi-vl">${signed}</span><span class="kpi-sb">com assinatura concluída</span></button>
+  <button class="erp-kpi" onclick="setContractSigFilter('all')"><span class="kpi-ic teal">${IC.wallet}</span><span class="kpi-lb">Valor total</span><span class="kpi-vl">${fmt(total)}</span><span class="kpi-sb">soma dos contratos</span></button>`;
+}
+function setContractSigFilter(f){contractSigFilter=f;drawSigTabs();drawContractList(false);}
+async function refreshPendingSignatures(manual){
+  const pending=contractList.filter(c=>c.autentique_document_id&&!c.signed_at);
+  if(!pending.length){if(manual)toast("Nenhum contrato aguardando assinatura.");return}
+  let changed=0;
+  await Promise.all(pending.slice(0,10).map(async c=>{
+    const r=await apiSoft("/api/contracts/"+c.id+"/signature-status");
+    if(!r.ok||!r.data)return;
+    const s=r.data;
+    if(s.finished||s.status==="signed"){
+      c.signed_at=c.signed_at||todayISO();c.status=c.status==="Concluído"?"Concluído":"Assinado";
+      c.signature={...(c.signature||{}),...s};changed++;
+    }else c.signature={...(c.signature||{}),...s};
+  }));
+  if(changed){drawSigTabs();drawContractList(false);toast(changed+" contrato(s) assinado(s) — movido(s) para Assinados.");}
+  else if(manual)toast("Status atualizado — nenhum contrato novo assinado.");
+  /* Sem assinatura nova, a lista ainda é redesenhada: o indicador de
+     status (Visualizado, Assinado 1 de 2…) depende do estado buscado. */
+  if(!changed){drawSigTabs();drawContractList(false);}
+}
+function contractEvent(c){
+  const p=c.proposal||null;
+  return{start:p?.start_date||c.start_date||null,end:p?.end_date||c.end_date||null,city:p?.event_location||c.event_location||c.city||""};
+}
+function drawContractList(rebuild){
+  const box=$("#con-filters");if(!box)return;
+  const counts=statusCounts(contractList,c=>c.status||"—");
+  if(rebuild||!box.dataset.built){
+    box.innerHTML=filterBarHTML(contractF,{prefix:"contractF",onDraw:"drawContractList",
+      placeholder:"Buscar por cliente, código ou cidade…",
+      statuses:Object.keys(CONTRACT_STATUS).map(k=>[k,CONTRACT_STATUS[k]]),counts,total:contractList.length,
+      clients:true,dates:true,values:true});
+    box.dataset.built="1";
+  }else{
+    const sel=$("#contractF-st");
+    if(sel){sel.innerHTML=`<option value="">Todos (${contractList.length})</option>`+Object.keys(CONTRACT_STATUS).map(k=>`<option value="${k}" ${contractF.status===k?"selected":""}>${CONTRACT_STATUS[k]} (${counts[k]||0})</option>`).join("")}
+  }
+  const get={date:c=>contractEvent(c).start,value:c=>c.contract_value,name:c=>c.client_name,status:c=>c.status,clientId:c=>c.client_id,
+    hay:c=>[c.code,c.client_name,contractEvent(c).city].join(" ")};
+  const list0=applySmartFilters(contractList,contractF,get);
+  const list=contractSigFilter==="all"?list0:list0.filter(c=>contractSigGroup(c)===contractSigFilter);
+  setFilterCount("contractF",list.length,contractList.length);
+  drawSigTabs();drawContractKpis();
+  const cc=$("#con-count");if(cc)cc.textContent=list.length+" de "+contractList.length+" contratos";
+  const badge=s=>({"Assinado":"b-ok","Concluído":"b-ok","Cancelado":"b-bad","Arquivado":"b-archived"}[s]||"b-draft");
+  $("#clist").innerHTML=list.length?`<div class="erp-list">
+    ${list.map(c=>{const ev=contractEvent(c);const sig=contractSigBadge(c);const pr=contractSigProgress(c);
+      const icCls=sig&&sig.cls==="b-ok"?"ok":(c.autentique_document_id?"warn":"");
+      return `<div class="erp-row" onclick="contractDetail('${c.id}')">
+      <div class="r-ic ${icCls}">${IC.file}</div>
+      <div class="r-mid">
+        <div class="r-code">${esc(c.code||"—")}</div>
+        <div class="r-sub">${esc(c.client_name||"—")}</div>
+        <div class="r-ter">${fmtDate(ev.start)}${ev.city?` · ${esc(ev.city)}`:""}</div>
+        ${pr?`<div class="erp-prog"><i class="${pr.done===pr.total?"":"warn"}" style="width:${pr.pct}%"></i></div><div class="erp-prog-lb">${pr.done}/${pr.total} assinaturas${pr.done<pr.total&&sig?" · "+esc(sig.label):""}</div>`:""}
+      </div>
+      <div class="r-right">
+        <div class="r-val">${fmt(c.contract_value)}</div>
+        ${sig?`<span class="badge ${sig.cls}">${sig.label}</span>${(CONTRACT_STATUS[c.status]||c.status||"—")!==sig.label?`<div class="r-sub2">${CONTRACT_STATUS[c.status]||c.status||"—"}</div>`:""}`:`<span class="badge ${badge(c.status)}">${CONTRACT_STATUS[c.status]||c.status||"—"}</span>`}
+        <div class="r-actions">${(c.autentique_document_id&&!c.signed_at)?`<button class="btn-pill" onclick="event.stopPropagation();copyContractSignerLink('${c.id}',this)">🔗 Link</button>`:""}<button class="btn-pill" onclick="event.stopPropagation();contractDetail('${c.id}')">Abrir</button></div>
+      </div>
+    </div>`}).join("")}</div>`
+    :`<div class="card empty"><div class="big">📝</div>Nenhum contrato encontrado com esses filtros.</div>`;
+}
+function contractForm(id){
+  const c=id?contractList.find(x=>String(x.id)===String(id)):null;
+  if(c){contractDetail(c.id);return}
+  openModal(`<h3>Novo contrato</h3>
+  <p class="small">Informe a proposta aprovada (opcional) e o cliente. Os demais dados — signatário, instalação, cobrança e imposto — são preenchidos na tela do contrato.</p>
+  <label for="nc-prop">Proposta aprovada (opcional)</label><select id="nc-prop"><option value="">— sem proposta —</option></select>
+  <label for="nc-client">Cliente *</label><select id="nc-client" required></select>
+  <div class="btn-row"><button class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+  <button class="btn btn-primary" onclick="submitNewContract()">Criar contrato</button></div>`);
+  api("/api/proposals?status=Aprovado").then(r=>{const ps=Array.isArray(r)?r:(r.items||r.proposals||[]);const el=$("#nc-prop");if(el)el.innerHTML=`<option value="">— sem proposta —</option>`+ps.map(p=>`<option value="${p.id}">${esc(p.code||p.id)} — ${esc(p.client_name||"")} (${fmt(p.total_value)})</option>`).join("")}).catch(()=>{});
+  api("/api/clients").then(r=>{const cs=Array.isArray(r)?r:(r.items||r.clients||[]);const el=$("#nc-client");if(el)el.innerHTML=cs.map(x=>`<option value="${x.id}">${esc(clientName(x))} — ${esc(x.cnpj||"")}</option>`).join("")||`<option value="">(nenhum cliente)</option>`}).catch(()=>{});
+}
+async function submitNewContract(){
+  const pid=$("#nc-prop").value,cid=$("#nc-client").value;
+  if(!cid){toast("Selecione um cliente.",false);return}
+  try{
+    let body={client_id:cid,status:"Ativo"};
+    if(pid){
+      const p=await api("/api/proposals/"+pid).catch(()=>null);
+      if(p)body={...body,proposal_id:pid,items:p.items||[],travel_costs:num(p.travel_costs),production_costs:num(p.production_costs),discount:num(p.discount),contract_value:num(p.total_value)};
+    }
+    const c=await api("/api/contracts",{method:"POST",body:JSON.stringify(body)});
+    closeModal();toast("Contrato criado.");
+    if(c&&c.id)contractDetail(c.id);else go("contracts");
+  }catch(e){toast(e.message,false)}
+}
+
+/* ----- Detalhe do contrato: abas Dados / PDF / Assinatura ----- */
+async function contractDetail(id){
+  let c=contractList.find(x=>String(x.id)===String(id));
+  if(!c){try{c=await api("/api/contracts/"+id)}catch(e){toast("Contrato não encontrado.",false);go("contracts");return}}
+  /* GET devolve também client e proposal (datas do evento, cidade). */
+  try{const full=await api("/api/contracts/"+id);if(full)c={...c,...full}}catch(e){}
+  state.contract=c;state.contractTab="data";
+  const v=$("#view");
+  const badge=c.status==="Assinado"||c.status==="Concluído"?"b-ok":c.status==="Cancelado"?"b-bad":"b-draft";
+  const sig=contractSigBadge(c), pr=contractSigProgress(c);
+  const ev=contractEvent(c);
+  const statusLabel=CONTRACT_STATUS[c.status]||c.status||"—";
+  v.innerHTML=`<div class="erp">
+  <div class="erp-card erp-head">
+    <div class="erp-sec"><span class="sec-ic">${IC.file}</span>
+      <div class="erp-head-t"><h1>Contrato ${esc(c.code||"")}</h1>
+      <p class="erp-sub">${esc(c.client_name||clientName(c.client)||"")} · ${fmt(c.contract_value)}${ev.start?` · ${fmtDate(ev.start)}${ev.city?` · ${esc(ev.city)}`:""}`:""}</p></div>
+      <div class="erp-head-chips">${sig?`<span class="badge ${sig.cls}">${sig.label}</span>`:""}${(!sig||sig.label!==statusLabel)?`<span class="badge ${badge}">${statusLabel}</span>`:""}</div>
+    </div>
+    ${pr?`<div class="erp-prog-wrap"><div class="erp-prog"><i class="${pr.done===pr.total?"":"warn"}" style="width:${pr.pct}%"></i></div><span>${pr.done}/${pr.total} assinaturas</span></div>`:""}
+  </div>
+  <div class="tabs" role="tablist">
+    <button id="tab-data" onclick="setContractTab('data')">Dados</button>
+    <button id="tab-pdf" onclick="setContractTab('pdf')">PDF</button>
+    <button id="tab-sig" onclick="setContractTab('sig')">Assinatura</button>
+  </div>
+  <div id="ctab"></div>
+  <div class="btn-row">
+    <button class="btn btn-ghost" onclick="go('contracts')">← Voltar para contratos</button>
+    <button class="btn btn-accent2" onclick="goFiscalForContract('${c.id}')">Fatura / NFS-e deste contrato</button>
+  </div></div>`;
+  setContractTab(state.contractTab);
+}
+function setContractTab(tab){
+  state.contractTab=tab;
+  ["data","pdf","sig"].forEach(t=>{const b=$("#tab-"+t);if(b)b.classList.toggle("active",t===tab)});
+  if(tab==="data")renderContractData();
+  if(tab==="pdf")renderContractPdf();
+  if(tab==="sig")renderContractSig();
+}
+function contractData(c){
+  const ev=contractEvent(c);
+  const cl=c.client||null, pr=c.proposal||null;
+  /* Pré-preenchimento: campos vazios do contrato herdam os dados da
+     proposta/cliente vinculado (só na tela — só grava ao salvar). */
+  return {
+    signatory_name:c.signatory_name||(cl&&cl.contact_name)||"",signatory_cpf:c.signatory_cpf||"",signatory_rg:c.signatory_rg||"",
+    signatory_address:c.signatory_address||(cl&&cl.address)||"",signatory_emails:c.signatory_emails||(cl&&cl.email)||"",
+    install_address:c.installation_address||(pr&&pr.event_location)||"",install_contact:c.installation_contact_name||(cl&&cl.contact_name)||"",install_whatsapp:c.installation_contact_whatsapp||(cl&&cl.whatsapp)||"",
+    billing_contact:c.billing_contact_name||(cl&&cl.contact_name)||"",billing_email:c.billing_contact_email||(cl&&cl.email)||"",
+    event_start:ev.start||"",event_end:ev.end||"",city:ev.city||"",
+    status:c.status||"Ativo",total:num(c.contract_value),
+    tax_value:getContractTax(c)
+  };
+}
+function renderContractData(){
+  const c=state.contract,d=contractData(c);
+  const sug=taxSuggestion(d.total);
+  const net=d.total-d.tax_value;
+  $("#ctab").innerHTML=`<form id="cform"><div class="card">
+    <div class="erp-sec" style="padding:4px 0 12px"><span class="sec-ic">${IC.user}</span><h3>Signatário (cliente)</h3></div>
+    <div class="row">
+      <div><label for="c-sign-name">Nome completo *</label><input id="c-sign-name" required value="${esc(d.signatory_name)}"></div>
+      <div><label for="c-sign-cpf">CPF</label><input id="c-sign-cpf" value="${esc(d.signatory_cpf)}" placeholder="000.000.000-00"></div>
+      <div><label for="c-sign-rg">RG</label><input id="c-sign-rg" value="${esc(d.signatory_rg)}"></div>
+    </div>
+    <div class="row">
+      <div><label for="c-sign-addr">Endereço do signatário</label><input id="c-sign-addr" value="${esc(d.signatory_address)}"></div>
+      <div><label for="c-sign-email">E-mail do signatário *</label><input type="email" id="c-sign-email" required value="${esc(String(d.signatory_emails).split(/[;,]/)[0].trim())}" placeholder="email@cliente.com.br"><p class="hint">Pode informar mais de um e-mail separado por “;” — o primeiro é usado para a assinatura.</p></div>
+    </div>
+    <div class="erp-sec" style="padding:16px 0 12px"><span class="sec-ic">${IC.pin}</span><h3>Instalação</h3></div>
+    <div class="row">
+      <div><label for="c-inst-addr">Endereço de instalação</label><input id="c-inst-addr" value="${esc(d.install_address)}"></div>
+      <div><label for="c-inst-contact">Contato no local</label><input id="c-inst-contact" value="${esc(d.install_contact)}"></div>
+      <div><label for="c-inst-wa">WhatsApp do local</label><input id="c-inst-wa" value="${esc(d.install_whatsapp)}"></div>
+    </div>
+    <div class="erp-sec" style="padding:16px 0 12px"><span class="sec-ic">${IC.card}</span><h3>Cobrança</h3></div>
+    <div class="row">
+      <div><label for="c-bill-contact">Contato de cobrança</label><input id="c-bill-contact" value="${esc(d.billing_contact)}"></div>
+      <div><label for="c-bill-email">E-mail de cobrança</label><input type="email" id="c-bill-email" value="${esc(d.billing_email)}"></div>
+    </div>
+    <div class="erp-sec" style="padding:16px 0 12px"><span class="sec-ic">${IC.cal}</span><h3>Evento e valores</h3></div>
+    <p class="muted">Evento: <b>${fmtDate(d.event_start)}${d.event_end?" a "+fmtDate(d.event_end):""}</b>${d.city?` · ${esc(d.city)}`:""} <span class="muted">(dados vindos da proposta vinculada)</span></p>
+    <div class="row">
+      <div><label for="c-total">Valor total do contrato (R$)</label><input type="number" id="c-total" min="0" step="0.01" value="${d.total}" oninput="updateTaxHint()"></div>
+      <div><label for="c-status">Status</label><select id="c-status">${Object.keys(CONTRACT_STATUS).map(k=>`<option value="${k}" ${d.status===k?"selected":""}>${CONTRACT_STATUS[k]}</option>`).join("")}</select></div>
+    </div>
+    <div>
+      <label for="c-tax">Imposto — Simples Nacional (R$) <span class="muted" style="font-weight:400">· por contrato</span></label>
+      <input type="number" id="c-tax" min="0" step="0.01" value="${d.tax_value||""}" placeholder="${sug?("Sugestão: "+fmt(sug.amount)+" ("+sug.pct.toLocaleString("pt-BR")+"% do valor)"):"Informe o imposto deste contrato (R$)"}" oninput="updateTaxHint()">
+      ${sug?`<div class="suggest-box"><span>Sugestão da configuração: <b>${fmt(sug.amount)}</b> (${sug.pct.toLocaleString("pt-BR")}% do valor do contrato).</span><button type="button" class="btn btn-ghost btn-small" onclick="applyTaxSuggestion()">Usar sugestão</button></div>`
+        :`<p class="hint">Nenhuma sugestão de alíquota configurada em Configurações. O valor é preenchido manualmente por contrato e nunca é aplicado automaticamente.</p>`}
+      <p class="hint" id="tax-net-line">Líquido após imposto: <b>${fmt(net)}</b> · O acerto entre sócios usa o imposto preenchido em cada contrato.</p>
+    </div>
+    <div class="total-box"><div class="line"><span>50% na assinatura (reserva)</span><b>${fmt(d.total/2)}</b></div>
+    <div class="line"><span>50% até o dia anterior à montagem</span><b>${fmt(d.total/2)}</b></div></div>
+    <div class="btn-row"><button class="btn btn-primary" type="submit">Salvar dados</button>
+    <button type="button" class="btn btn-ghost" onclick="saveAndPreviewPdf()">Salvar e pré-visualizar PDF</button></div>
+  </div></form>`;
+  $("#cform").addEventListener("submit",async ev=>{ev.preventDefault();await saveContractData();});
+}
+async function saveAndPreviewPdf(){
+  const ok=await saveContractData(true);
+  if(!ok){toast("Não foi possível salvar os dados.",false);return}
+  toast("Dados salvos — gerando pré-visualização do PDF.");
+  setContractTab("pdf");
+}
+function updateTaxHint(){
+  const total=num($("#c-total")?.value),tax=num($("#c-tax")?.value);
+  const line=$("#tax-net-line");
+  if(line)line.innerHTML=`Líquido após imposto: <b>${fmt(Math.max(0,total-tax))}</b> · O acerto entre sócios usa o imposto preenchido em cada contrato.`;
+  const sug=taxSuggestion(total);
+  const inp=$("#c-tax");
+  if(inp&&sug)inp.placeholder=`Sugestão: ${fmt(sug.amount)} (${sug.pct.toLocaleString("pt-BR")}% do valor)`;
+  const box=document.querySelector(".suggest-box span");
+  if(box&&sug)box.innerHTML=`Sugestão da configuração: <b>${fmt(sug.amount)}</b> (${sug.pct.toLocaleString("pt-BR")}% do valor do contrato).`;
+}
+function applyTaxSuggestion(){
+  const total=num($("#c-total")?.value);
+  const sug=taxSuggestion(total);
+  if(!sug){toast("Nenhuma sugestão de alíquota configurada.",false);return}
+  $("#c-tax").value=sug.amount.toFixed(2);
+  updateTaxHint();
+}
+function collectContractData(){
+  return {
+    signatory_name:$("#c-sign-name").value,signatory_cpf:$("#c-sign-cpf").value,signatory_rg:$("#c-sign-rg").value,
+    signatory_address:$("#c-sign-addr").value,signatory_emails:$("#c-sign-email").value,
+    installation_address:$("#c-inst-addr").value,installation_contact_name:$("#c-inst-contact").value,installation_contact_whatsapp:$("#c-inst-wa").value,
+    billing_contact_name:$("#c-bill-contact").value,billing_contact_email:$("#c-bill-email").value,
+    status:$("#c-status").value,contract_value:num($("#c-total").value),
+    tax_value:num($("#c-tax").value)
+  };
+}
+async function saveContractData(silent){
+  const c=state.contract;
+  const data=collectContractData();
+  try{
+    const updated=await api("/api/contracts/"+c.id,{method:"PUT",body:JSON.stringify(data)});
+    state.contract={...c,...(updated||{}),...data};
+    setContractTax(c.id,data.tax_value); /* cache local de fallback */
+    if(!silent)toast("Dados do contrato salvos.");
+    return true;
+  }catch(e){if(!silent)toast(e.message,false);return false}
+}
+async function renderContractPdf(){
+  const c=state.contract;
+  const isSigned=!!(c.signed_at||c.status==="Assinado");
+  $("#ctab").innerHTML=`<div class="card">
+    <h3>Pré-visualização do PDF</h3>
+    <p class="card-sub">${isSigned?"Contrato assinado — exibindo o PDF assinado da Autentique (com as assinaturas aplicadas).":"Confira o documento antes de baixar ou enviar para assinatura."}</p>
+    <div id="pdf-holder"><div class="empty">Carregando PDF…</div></div>
+    <div id="pdf-note"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="btn-dl-pdf" disabled>Baixar PDF</button>
+      <button class="btn btn-ghost" id="btn-regen-pdf">Regerar PDF</button>
+      <button class="btn btn-ghost" id="btn-html-preview">Prévia em HTML</button>
+    </div></div>`;
+  await loadContractPdf();
+  $("#btn-regen-pdf").onclick=async()=>{
+    const btn=$("#btn-regen-pdf");btn.disabled=true;btn.textContent="Regerando…";
+    await loadContractPdf();
+    btn.disabled=false;btn.textContent="Regerar PDF";
+    toast("PDF regerado.");
+  };
+  $("#btn-html-preview").onclick=async()=>{
+    const holder=$("#pdf-holder");holder.innerHTML=`<div class="empty">Carregando prévia…</div>`;
+    const r=await apiSoft("/api/contracts/"+c.id+"/preview");
+    if(r.ok&&r.data&&r.data.html){
+      const blob=new Blob([r.data.html],{type:"text/html"});
+      holder.innerHTML=`<iframe class="pdf-frame" title="Prévia do contrato"></iframe>`;
+      holder.querySelector("iframe").src=URL.createObjectURL(blob);
+    }else holder.innerHTML=errBox(new Error(r.error||"Prévia indisponível."));
+  };
+}
+let pdfBlobUrl=null;
+async function loadContractPdf(){
+  const c=state.contract,holder=$("#pdf-holder"),note=$("#pdf-note");
+  if(!holder)return;
+  const isSigned=!!(c.signed_at||c.status==="Assinado");
+  const showBlob=(blob,downloadName)=>{
+    if(pdfBlobUrl)URL.revokeObjectURL(pdfBlobUrl);
+    pdfBlobUrl=URL.createObjectURL(blob);
+    holder.innerHTML=`<iframe class="pdf-frame" src="${pdfBlobUrl}" title="PDF do contrato ${esc(c.code||"")}"></iframe>`;
+    const dl=$("#btn-dl-pdf");if(dl){dl.disabled=false;
+      dl.onclick=()=>{const a=document.createElement("a");a.href=pdfBlobUrl;a.download=downloadName;a.click()};}
+  };
+  if(isSigned){
+    try{
+      const blob=await apiBlob("/api/contracts/"+c.id+"/signed-pdf");
+      showBlob(blob,(c.code||"contrato")+"-assinado.pdf");
+      if(note)note.innerHTML=`<p class="alert alert-ok">PDF assinado pela Autentique — as assinaturas já estão aplicadas no documento.</p>`;
+      return;
+    }catch(e){
+      if(note)note.innerHTML=`<div class="alert alert-err">PDF assinado indisponível (${esc(e.message||"erro")}) — exibindo o PDF gerado pelo CRM (sem assinaturas).</div>`;
+    }
+  }
+  try{
+    const blob=await apiBlob("/api/contracts/"+c.id+"/pdf");
+    showBlob(blob,(c.code||"contrato")+".pdf");
+  }catch(e){holder.innerHTML=errBox(e)+`<p class="muted">O PDF é gerado pelo Worker. Salve os dados na aba Dados e clique em "Regerar PDF" — ou use a "Prévia em HTML".</p>`}
+}
+async function openSignedPdf(){
+  const c=state.contract;
+  try{
+    const blob=await apiBlob("/api/contracts/"+c.id+"/signed-pdf");
+    window.open(URL.createObjectURL(blob),"_blank");
+    toast("PDF assinado aberto.");
+  }catch(e){toast(e.message,false)}
+}
+async function renderContractSig(){
+  const c=state.contract;
+  let s=c.signature||{};
+  const docId0=c.autentique_document_id||s.document_id||"";
+  if(docId0&&!(s.signers||[]).length&&!c._sigLoading){
+    c._sigLoading=true;
+    try{const r=await api("/api/contracts/"+c.id+"/signature-status");state.contract.signature={...(c.signature||{}),...r};s=state.contract.signature||{};}
+    catch(e){}
+    c._sigLoading=false;
+  }
+  const destName=c.signatory_name||c.client_name||"—";
+  const destEmail=String(c.signatory_emails||"").split(/[;,]/)[0].trim()||c.billing_contact_email||"—";
+  const link=s.link||s.sign_url||"";
+  const docId=c.autentique_document_id||s.document_id||"";
+  /* A API devolve status 'signed'/'pending'/'rejected' + finished booleano
+     (o código antigo comparava com 'finished' e nunca marcava assinado). */
+  const done=!!(s.finished||s.status==="signed"||s.status==="finished"||c.signed_at);
+  const statusLabel=done?"Assinado":(s.status==="rejected"?"Rejeitado":(s.status?({pending:"Aguardando assinaturas",sent:"Enviado"}[s.status]||s.status):"Ainda não enviado"));
+  $("#ctab").innerHTML=`<div class="card">
+    <div class="erp-sec" style="padding:4px 0 12px"><span class="sec-ic">${IC.pen}</span><h3>Assinatura — Autentique</h3></div>
+    <div class="kv">
+      <div><div class="k">Destinatário</div><div class="v">${esc(destName)}</div><div class="sub muted">${esc(destEmail)}</div></div>
+      <div><div class="k">Documento</div><div class="v">Contrato ${esc(c.code||"")}</div><div class="sub muted">${esc(c.client_name||"")}</div></div>
+      <div><div class="k">Status</div><div class="v">${docId||s.status?`<span class="badge ${done?"b-ok":"b-pending"}">${esc(statusLabel)}</span>`:"<span class='muted'>Ainda não enviado</span>"}</div>${docId?`<div class="sub muted">Autentique: ${esc(docId)}${s.sandbox?" · Sandbox":""}</div>`:""}</div>
+    </div>
+    ${(s.signers||[]).length?`<div class="mt"><h4>Signatários</h4>${s.signers.map(sg=>{const st=sg.signed_at?"ok":(sg.viewed_at?"warn":"");
+      return `<div class="erp-signer"><span class="s-ic ${st}">${sg.signed_at?IC.check:(sg.viewed_at?IC.clock:IC.user)}</span>
+      <div class="s-mid"><div class="s-name">${esc(sg.name||"—")}</div><div class="s-sub">${sg.email?esc(sg.email):""}</div></div>
+      <div class="s-right">${sg.signed_at?`<span class="badge b-ok">Assinou em ${fmtDate(sg.signed_at)}</span>`:sg.viewed_at?`<span class="badge b-pending">Visualizou</span>`:`<span class="badge b-draft">Aguardando</span>`}
+      ${!sg.signed_at&&sg.public_id?`<button class="btn-pill" onclick="copySignerLink('${esc(sg.public_id)}',this)">Copiar link</button>`:""}</div></div>`}).join("")}</div>`:""}
+    ${link&&!done?`<div class="mt"><label>Link de assinatura</label><div class="copy-row"><input readonly value="${esc(link)}" id="sig-link"><button class="btn btn-ghost btn-small" onclick="copySigLink()">Copiar</button></div></div>`:""}
+    ${c.signed_at?`<p class="alert alert-ok mt">Assinado em ${fmtDate(c.signed_at)}.</p>`:""}
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="openSignatureModal()">Enviar para assinar (Autentique)</button>
+      ${docId?`<button class="btn btn-ghost" onclick="refreshSignatureStatus()">Atualizar status</button>`:""}
+      ${done?`<button class="btn btn-ghost" onclick="openSignedPdf()">Ver PDF assinado</button>`:""}
+    </div>
+    <p class="hint">O envio em produção é definitivo e vai para o e-mail do cliente. Use o Sandbox para testes.</p>
+  </div>`;
+}
+function copySigLink(){
+  const i=$("#sig-link");if(!i)return;
+  i.select();
+  (navigator.clipboard?navigator.clipboard.writeText(i.value):Promise.reject())
+    .then(()=>toast("Link copiado."))
+    .catch(()=>{document.execCommand("copy");toast("Link copiado.")});
+}
+async function copySignerLink(publicId,btn){
+  const c=state.contract;if(!c)return;
+  if(btn){btn.disabled=true;btn.textContent="Gerando…";}
+  try{
+    const r=await api("/api/contracts/"+c.id+"/signature-link",{method:"POST",body:JSON.stringify({public_id:publicId})});
+    const link=r.short_link||"";
+    if(!link)throw new Error("Link não gerado.");
+    await (navigator.clipboard?navigator.clipboard.writeText(link):Promise.reject());
+    toast("Link de assinatura copiado.");
+  }catch(e){toast(e.message||"Não foi possível gerar o link.",false);}
+  finally{if(btn){btn.disabled=false;btn.textContent="Copiar link";}}
+}
+const contractLinkCache={};
+async function copyContractSignerLink(contractId,btn){
+  if(btn){btn.disabled=true;btn.textContent="Gerando…";}
+  try{
+    let link=contractLinkCache[contractId];
+    if(!link){
+      const s=await api("/api/contracts/"+contractId+"/signature-status");
+      const signers=s.signers||[];
+      const clientSig=signers.find(x=>x.email&&x.email.toLowerCase()!=="hyperviewbrasil@gmail.com"&&!x.signed_at)
+        ||signers.find(x=>!x.signed_at)||signers[0];
+      if(!clientSig||!clientSig.public_id)throw new Error("Signatário sem link disponível.");
+      const r=await api("/api/contracts/"+contractId+"/signature-link",{method:"POST",body:JSON.stringify({public_id:clientSig.public_id})});
+      link=r.short_link||"";
+      if(!link)throw new Error("Link não gerado.");
+      contractLinkCache[contractId]=link;
+    }
+    await (navigator.clipboard?navigator.clipboard.writeText(link):Promise.reject());
+    toast("Link de assinatura copiado.");
+  }catch(e){toast(e.message||"Não foi possível gerar o link.",false);}
+  finally{if(btn){btn.disabled=false;btn.textContent="🔗 Link";}}
+}
+function openSignatureModal(){
+  const c=state.contract;
+  const destName=c.signatory_name||c.client_name||"—";
+  const destEmail=String(c.signatory_emails||"").split(/[;,]/)[0].trim()||c.billing_contact_email||"";
+  if(!destEmail){toast("Preencha o e-mail do signatário na aba Dados antes de enviar.",false);return}
+  openModal(`<h3>Enviar contrato para assinatura</h3>
+  <p><b>Destinatário:</b> ${esc(destName)} &lt;${esc(destEmail)}&gt;</p>
+  <p><b>Documento:</b> Contrato ${esc(c.code||"")} — ${esc(c.client_name||"")}</p>
+  <label for="sig-env">Ambiente</label>
+  <select id="sig-env">
+    <option value="sandbox">Sandbox (teste)</option>
+    <option value="production">Produção</option>
+  </select>
+  <div class="checkline" id="prod-confirm" style="display:none">
+    <input type="checkbox" id="sig-confirm-prod">
+    <label for="sig-confirm-prod">Confirmo o envio em <b>produção</b> para este destinatário (${esc(destEmail)}). Entendo que o cliente receberá o documento para assinar.</label>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+    <button class="btn btn-primary" id="sig-send-btn" onclick="sendSignature()">Confirmar envio</button>
+  </div>`);
+  $("#sig-env").addEventListener("change",e=>{$("#prod-confirm").style.display=e.target.value==="production"?"flex":"none"});
+}
+async function sendSignature(){
+  const c=state.contract;
+  const env=$("#sig-env").value;
+  const isProd=env==="production";
+  if(isProd&&!$("#sig-confirm-prod").checked){toast("Para enviar em produção, marque a confirmação explícita.",false);return}
+  const btn=$("#sig-send-btn");btn.disabled=true;btn.textContent="Enviando…";
+  try{
+    const r=await api("/api/contracts/"+c.id+"/send-signature",{method:"POST",body:JSON.stringify({sandbox:!isProd,confirm:true})});
+    state.contract.signature={...(c.signature||{}),...(r||{}),status:r.status||"sent"};
+    if(r.document_id)state.contract.autentique_document_id=r.document_id;
+    closeModal();toast(isProd?"Contrato enviado para assinatura em produção.":"Contrato enviado para assinatura (Sandbox).");
+    setContractTab("sig");
+  }catch(e){btn.disabled=false;btn.textContent="Confirmar envio";toast(e.message,false)}
+}
+async function refreshSignatureStatus(){
+  const c=state.contract;
+  try{
+    const r=await api("/api/contracts/"+c.id+"/signature-status");
+    const s=r||{};
+    state.contract.signature={...(c.signature||{}),...s};
+    if(s.finished||s.status==="signed"){
+      state.contract.signed_at=state.contract.signed_at||todayISO();
+      state.contract.status=state.contract.status==="Concluído"?"Concluído":"Assinado";
+      toast("Contrato assinado.");
+      await contractDetail(c.id);setContractTab("sig");
+    }else{toast("Status atualizado: "+(s.status||"—"));setContractTab("sig");}
+  }catch(e){toast(e.message,false)}
+}
+</script>
+
+<script>
+/* ================= FINANCEIRO ================= */
+async function renderFinance(){
+  const v=$("#view");
+  v.innerHTML=`<div class="page-head"><h1>Financeiro</h1><p class="sub">Cobranças Asaas, faturas por contrato e despesas de evento</p></div>
+  <div class="tabs" role="tablist">
+    <button id="ftab-payments" onclick="setFinTab('payments')">Cobranças / Pagamentos</button>
+    <button id="ftab-invoices" onclick="setFinTab('invoices')">Faturas por contrato</button>
+    <button id="ftab-expenses" onclick="setFinTab('expenses')">Despesas por evento</button>
+  </div>
+  <div id="fin"></div>`;
+  setFinTab(state.finTab||"payments");
+}
+function setFinTab(tab){
+  state.finTab=tab;
+  ["payments","invoices","expenses"].forEach(t=>{const b=$("#ftab-"+t);if(b)b.classList.toggle("active",t===tab)});
+  if(tab==="payments")renderPayments();
+  if(tab==="invoices")renderInvoices();
+  if(tab==="expenses")renderExpenses();
+}
+
+/* ----- Cobranças / Pagamentos (Asaas) ----- */
+let payList=[],payF=newFilters();window.payF=payF;
+const PAY_STATUS={RECEIVED:"Recebido",PENDING:"Pendente",CONFIRMED:"Confirmado",OVERDUE:"Vencido",REFUNDED:"Estornado",RECEIVED_IN_CASH:"Recebido em dinheiro",CHARGEBACK_REQUESTED:"Chargeback",CHARGEBACK_DISPUTE:"Disputa",AWAITING_CHARGEBACK_REVERSAL:"Aguardando estorno",DUNNING_REQUESTED:"Cobrança",DUNNING_RECEIVED:"Cobrança recebida",AWAITING_RISK_ANALYSIS:"Análise de risco"};
+const PAY_BADGE=s=>({"RECEIVED":"b-paid","RECEIVED_IN_CASH":"b-paid","CONFIRMED":"b-ok","PENDING":"b-pending","OVERDUE":"b-overdue","REFUNDED":"b-archived","CHARGEBACK_REQUESTED":"b-bad"}[String(s).toUpperCase()]||"b-draft");
+async function renderPayments(){
+  const el=$("#fin");
+  el.innerHTML=`<div class="btn-row" style="margin:0 0 14px"><button class="btn btn-primary" id="sync-asaas" onclick="syncAsaas()">↻ Sincronizar Asaas</button><span class="muted" id="sync-msg" style="align-self:center"></span></div>
+  <div class="grid-kpi" id="pay-kpis"></div>
+  <div id="pay-filters"></div><div id="pay-list"><div class="card empty">Carregando…</div></div>`;
+  try{
+    const r=await api("/api/payments");payList=Array.isArray(r)?r:(r.items||r.payments||[]);
+  }catch(e){$("#pay-list").innerHTML=errBox(e);return}
+  drawPayments(true);
+}
+function drawPayments(rebuild){
+  const box=$("#pay-filters");if(!box)return;
+  const counts=statusCounts(payList,p=>String(p.status||"—").toUpperCase());
+  if(rebuild||!box.dataset.built){
+    box.innerHTML=filterBarHTML(payF,{prefix:"payF",onDraw:"drawPayments",
+      placeholder:"Buscar por cliente, descrição ou código Asaas…",
+      statuses:Object.keys(PAY_STATUS).filter(k=>counts[k]).map(k=>[k,PAY_STATUS[k]]),counts,total:payList.length,
+      clients:true,dates:true,values:true});
+    box.dataset.built="1";
+  }else{
+    const sel=$("#payF-st");
+    if(sel){sel.innerHTML=`<option value="">Todos (${payList.length})</option>`+Object.keys(PAY_STATUS).filter(k=>counts[k]).map(k=>`<option value="${k}" ${payF.status===k?"selected":""}>${PAY_STATUS[k]} (${counts[k]})</option>`).join("")}
+  }
+  const received=payList.filter(p=>String(p.status).toUpperCase()==="RECEIVED").reduce((a,p)=>a+num(p.value),0);
+  const toReceive=payList.filter(p=>["PENDING","CONFIRMED"].includes(String(p.status).toUpperCase())).reduce((a,p)=>a+num(p.value),0);
+  const overdue=payList.filter(p=>String(p.status).toUpperCase()==="OVERDUE").reduce((a,p)=>a+num(p.value),0);
+  $("#pay-kpis").innerHTML=`
+    <div class="kpi accent"><div class="k-label">Recebido</div><div class="k-value">${fmt(received)}</div></div>
+    <div class="kpi"><div class="k-label">A receber</div><div class="k-value">${fmt(toReceive)}</div></div>
+    <div class="kpi"><div class="k-label">Vencido</div><div class="k-value">${fmt(overdue)}</div></div>`;
+  const get={date:p=>p.due_date,value:p=>p.value,name:p=>clientNameById(p.client_id)||p.customer||"",status:p=>String(p.status||"").toUpperCase(),clientId:p=>p.client_id,
+    hay:p=>[p.asaas_payment_id,p.description,p.billing_type,clientNameById(p.client_id)].join(" ")};
+  const list=applySmartFilters(payList,payF,get);
+  setFilterCount("payF",list.length,payList.length);
+  $("#pay-list").innerHTML=list.length?`<div class="tbl" style="--cols:1.5fr .9fr .8fr .8fr .9fr">
+    <div class="thead"><div>Cliente</div><div>Tipo</div><div>Vencimento</div><div>Status</div><div class="num">Valor</div></div>
+    ${list.map(p=>{const st=String(p.status||"").toUpperCase();return `<div class="trow">
+      <div class="cell" data-l="Cliente"><b>${esc(clientNameById(p.client_id)||p.customer||"—")}</b>${p.description?`<div class="sub">${esc(p.description)}</div>`:""}</div>
+      <div class="cell" data-l="Tipo">${esc(p.billing_type||p.billingType||"—")}</div>
+      <div class="cell" data-l="Vencimento">${fmtDate(p.due_date)}</div>
+      <div class="cell" data-l="Status"><span class="badge ${PAY_BADGE(st)}">${PAY_STATUS[st]||p.status||"—"}</span></div>
+      <div class="cell num" data-l="Valor">${fmt(p.value)}</div>
+    </div>`}).join("")}</div>`
+    :`<div class="card empty"><div class="big">💰</div>Nenhuma cobrança encontrada com esses filtros.</div>`;
+}
+async function syncAsaas(){
+  const btn=$("#sync-asaas"),msg=$("#sync-msg");
+  btn.disabled=true;btn.textContent="Sincronizando…";msg.textContent="";
+  try{
+    const r=await api("/api/sync/asaas",{method:"POST",body:JSON.stringify({})});
+    const n=r.imported??r.count??r.synced??r.pagamentos_importados??0;
+    const nc=r.clientes_atualizados??0;
+    msg.textContent=`Sincronização concluída: ${n} pagamento(s), ${nc} cliente(s) atualizado(s) do Asaas.`;
+    toast(`Asaas sincronizado: ${n} pagamento(s) importado(s).`);
+    await loadClientsCache();
+    renderPayments();
+  }catch(e){msg.textContent="Falha na sincronização: "+e.message;toast(e.message,false)}
+  btn.disabled=false;btn.textContent="↻ Sincronizar Asaas";
+}
+
+/* ----- Faturas por contrato (tabela invoices) ----- */
+let invList=[],invF=newFilters();window.invF=invF;
+async function renderInvoices(){
+  const el=$("#fin");
+  el.innerHTML=`<div id="inv-filters"></div><div id="inv-list"><div class="card empty">Carregando…</div></div>
+  <p class="hint">Para gerar e visualizar a fatura detalhada de um contrato (parcelas 50/50 + dados bancários), use o módulo <a href="#" onclick="go('fiscal');return false">Faturas e NFS-e</a>.</p>`;
+  let contracts=[];
+  try{const rc=await api("/api/contracts");contracts=Array.isArray(rc)?rc:(rc.items||rc.contracts||[]);contractList=contracts}catch(e){}
+  try{
+    const r=await api("/api/invoices");invList=Array.isArray(r)?r:(r.items||r.invoices||[]);
+  }catch(e){$("#inv-list").innerHTML=errBox(e);return}
+  invList.forEach(i=>{const c=contractList.find(x=>String(x.id)===String(i.contract_id));i._contract=c||null});
+  drawInvoices(true);
+}
+function drawInvoices(rebuild){
+  const box=$("#inv-filters");if(!box)return;
+  const counts=statusCounts(invList,i=>i.billing_status||"—");
+  if(rebuild||!box.dataset.built){
+    box.innerHTML=filterBarHTML(invF,{prefix:"invF",onDraw:"drawInvoices",
+      placeholder:"Buscar por contrato ou cliente…",
+      statuses:Object.keys(counts).map(k=>[k,k]),counts,total:invList.length,
+      clients:false,dates:false,values:true});
+    box.dataset.built="1";
+  }
+  const get={date:i=>{const inst=Array.isArray(i.installments)?i.installments:[];return inst[0]?.due_date||inst[0]?.dueDate||""},
+    value:i=>i.revenue,name:i=>i._contract?.client_name||"",status:i=>i.billing_status,clientId:i=>i._contract?.client_id||"",
+    hay:i=>[i._contract?.code,i._contract?.client_name].join(" ")};
+  const list=applySmartFilters(invList,invF,get);
+  setFilterCount("invF",list.length,invList.length);
+  $("#inv-list").innerHTML=list.length?`<div class="tbl" style="--cols:1fr 1.3fr 1.2fr .8fr .9fr .9fr auto">
+    <div class="thead"><div>Contrato</div><div>Cliente</div><div>Parcelas</div><div>Status</div><div class="num">Receita</div><div class="num">Lucro</div><div></div></div>
+    ${list.map(i=>{const inst=Array.isArray(i.installments)?i.installments:[];return `<div class="trow">
+      <div class="cell" data-l="Contrato"><b>${esc(i._contract?.code||i.contract_id||"—")}</b></div>
+      <div class="cell" data-l="Cliente">${esc(i._contract?.client_name||"—")}</div>
+      <div class="cell" data-l="Parcelas">${inst.length?inst.map(x=>`${esc(x.label||x.description||"Parcela")} — ${fmt(x.value??x.amount)} · ${fmtDate(x.due_date||x.dueDate)}`).join("<br>"):"—"}</div>
+      <div class="cell" data-l="Status"><span class="badge ${String(i.billing_status).toLowerCase()==="pago"||String(i.billing_status).toLowerCase()==="paid"?"b-paid":"b-pending"}">${esc(i.billing_status||"—")}</span></div>
+      <div class="cell num" data-l="Receita">${fmt(i.revenue)}</div>
+      <div class="cell num" data-l="Lucro">${fmt(i.profit)}</div>
+      <div class="cell actions no-label">${i._contract?`<button class="btn btn-ghost btn-small" onclick="goFiscalForContract('${i._contract.id}')">Abrir</button>`:""}</div>
+    </div>`}).join("")}</div>`
+    :`<div class="card empty"><div class="big">🧾</div>Nenhuma fatura registrada.</div>`;
+}
+
+/* ----- Despesas por evento ----- */
+let expList=[],expF=newFilters();window.expF=expF;
+async function renderExpenses(){
+  const el=$("#fin");
+  el.innerHTML=`<div class="card"><h3>Nova despesa</h3><form id="exp-form">
+    <div class="row">
+      <div><label for="exp-contract">Evento / contrato</label><select id="exp-contract"></select></div>
+      <div><label for="exp-type">Tipo *</label><select id="exp-type">${Object.entries(EXPENSE_TYPES).map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}</select></div>
+      <div><label for="exp-value">Valor (R$) *</label><input type="number" id="exp-value" min="0" step="0.01" required></div>
+    </div>
+    <label for="exp-desc">Descrição</label><input id="exp-desc" placeholder="Ex.: passagens da equipe, hotel, material de produção…">
+    <button class="btn btn-primary mt" type="submit">Adicionar despesa</button>
+  </form></div>
+  <div id="exp-filters"></div><div id="exp-list"><div class="card empty">Carregando…</div></div>`;
+  try{
+    const rc=await api("/api/contracts");const cs=Array.isArray(rc)?rc:(rc.items||rc.contracts||[]);contractList=cs;
+    $("#exp-contract").innerHTML=cs.map(c=>`<option value="${c.id}">${esc(c.code||c.id)} — ${esc(c.client_name||"")} (${fmtDate(contractEvent(c).start)})</option>`).join("")||`<option value="">(nenhum contrato)</option>`;
+  }catch(e){}
+  $("#exp-form").addEventListener("submit",async ev=>{
+    ev.preventDefault();
+    try{
+      await api("/api/expenses",{method:"POST",body:JSON.stringify({contract_id:$("#exp-contract").value,type:$("#exp-type").value,value:num($("#exp-value").value),description:$("#exp-desc").value,date:todayISO()})});
+      toast("Despesa registrada.");renderExpenses();
+    }catch(e){toast(e.message,false)}
+  });
+  await loadExpenses();
+}
+async function loadExpenses(){
+  const el=$("#exp-list");if(!el)return;
+  try{
+    const r=await api("/api/expenses");expList=Array.isArray(r)?r:(r.items||r.expenses||[]);
+  }catch(e){el.innerHTML=errBox(e);return}
+  drawExpenses(true);
+}
+function drawExpenses(rebuild){
+  const box=$("#exp-filters");if(!box)return;
+  const counts=statusCounts(expList,e=>EXPENSE_TYPES[e.type]||e.type||"—");
+  if(rebuild||!box.dataset.built){
+    box.innerHTML=filterBarHTML(expF,{prefix:"expF",onDraw:"drawExpenses",
+      placeholder:"Buscar por descrição ou contrato…",
+      statuses:Object.keys(EXPENSE_TYPES).map(k=>[EXPENSE_TYPES[k],EXPENSE_TYPES[k]]),counts,total:expList.length,
+      clients:false,dates:true,values:true});
+    box.dataset.built="1";
+  }
+  const get={date:e=>e.date,value:e=>e.value,name:e=>contractCodeById(e.contract_id),status:e=>EXPENSE_TYPES[e.type]||e.type,clientId:e=>"",
+    hay:e=>[contractCodeById(e.contract_id),e.description,EXPENSE_TYPES[e.type]].join(" ")};
+  const list=applySmartFilters(expList,expF,get);
+  setFilterCount("expF",list.length,expList.length);
+  const total=list.reduce((a,e)=>a+num(e.value),0);
+  $("#exp-list").innerHTML=list.length?`<div class="card"><h3>Despesas — total filtrado ${fmt(total)}</h3>
+    <div class="tbl" style="--cols:1fr .8fr 1.6fr .8fr auto">
+      <div class="thead"><div>Evento</div><div>Tipo</div><div>Descrição</div><div class="num">Valor</div><div></div></div>
+      ${list.map(e=>`<div class="trow">
+        <div class="cell" data-l="Evento"><b>${esc(contractCodeById(e.contract_id))}</b><div class="sub">${fmtDate(e.date)}</div></div>
+        <div class="cell" data-l="Tipo">${esc(EXPENSE_TYPES[e.type]||e.type||"—")}</div>
+        <div class="cell" data-l="Descrição">${esc(e.description||"—")}</div>
+        <div class="cell num" data-l="Valor">${fmt(e.value)}</div>
+        <div class="cell actions no-label"><button class="btn btn-ghost btn-small" onclick="deleteExpense('${e.id}')">Excluir</button></div>
+      </div>`).join("")}</div></div>`
+    :`<div class="card empty">Nenhuma despesa registrada.</div>`;
+}
+function contractCodeById(id){const c=contractList.find(x=>String(x.id)===String(id));return c?(c.code||c.id):(id||"—")}
+function deleteExpense(id){
+  confirmModal("Excluir despesa?","Esta ação não pode ser desfeita.","Excluir",async()=>{
+    try{await api("/api/expenses/"+id,{method:"DELETE"});toast("Despesa excluída.");loadExpenses();}catch(e){toast(e.message,false)}
+  });
+}
+</script>
+
+<script>
+/* ================= FATURAS E NFS-e (NOVO) ================= */
+let fiscalContracts=[],fiscalContractId="",fiscalData=null,fiscalFromApi=false;
+let fiscalDocs=[],fiscalF=newFilters();window.fiscalF=fiscalF;
+let fiscalPendingContract=null;
+function goFiscalForContract(id){fiscalPendingContract=id;state.fiscalTab="invoice";go("fiscal")}
+function nfseStepsKey(id){return "hv_nfse_steps_"+id}
+function getNfseSteps(id){try{return JSON.parse(localStorage.getItem(nfseStepsKey(id))||"{}")}catch(e){return{}}}
+function setNfseStep(id,step,val){
+  const s=getNfseSteps(id);
+  /* Preserva o que já foi digitado no passo 4 antes de redesenhar. */
+  const numEl=$("#nfse-number"),keyEl=$("#nfse-key"),urlEl=$("#nfse-url"),descEl=$("#nfse-desc");
+  if(numEl&&numEl.value)s.number=numEl.value;
+  if(keyEl&&keyEl.value)s.access_key=keyEl.value;
+  if(urlEl&&urlEl.value)s.portal_url=urlEl.value;
+  if(descEl&&descEl.value&&fiscalData)fiscalData.description=descEl.value;
+  s[step]=!!val;localStorage.setItem(nfseStepsKey(id),JSON.stringify(s));
+  renderNfsePanel();
+}
+async function renderFiscal(){
+  const v=$("#view");
+  const today=todayISO();
+  v.innerHTML=`<div class="page-head"><h1>Faturas e NFS-e</h1><p class="sub">Fatura do contrato, preparação da nota fiscal e arquivo de notas emitidas</p></div>
+  <div class="alert ${today<NFSE_RULE_DATE?"rule-banner":"rule-banner ok"}">
+    <b>Regra fiscal da locação:</b> até <b>31/12/2026</b> <b>não</b> se emite NFS-e para locação de bens móveis — vale a <b>Súmula Vinculante 31 do STF</b> (fatura + contrato são o documento fiscal).
+    A partir de <b>01/01/2027</b> a NFS-e passa a ser <b>obrigatória</b> para locação (LC 214/2025, art. 60 — código <b>${NFSE_SERVICE_CODE}</b>).
+    ${today<NFSE_RULE_DATE?"Hoje é "+fmtDate(today)+" — eventos de 2026 seguem sem NFS-e; eventos de 2027 já entram na regra nova.":"Hoje é "+fmtDate(today)+" — a NFS-e já é obrigatória para locações."}
+  </div>
+  <div class="tabs" role="tablist">
+    <button id="fiscal-tab-invoice" onclick="setFiscalTab('invoice')">Fatura do contrato</button>
+    <button id="fiscal-tab-nfse" onclick="setFiscalTab('nfse')">Preparar NFS-e</button>
+    <button id="fiscal-tab-archive" onclick="setFiscalTab('archive')">Notas emitidas</button>
+  </div>
+  <div id="fiscal-body"></div>`;
+  try{
+    const r=await api("/api/contracts");fiscalContracts=Array.isArray(r)?r:(r.items||r.contracts||[]);
+    contractList=fiscalContracts;
+  }catch(e){fiscalContracts=[]}
+  if(fiscalPendingContract){fiscalContractId=fiscalPendingContract;fiscalPendingContract=null}
+  setFiscalTab(state.fiscalTab||"invoice");
+}
+function setFiscalTab(tab){
+  state.fiscalTab=tab;
+  ["invoice","nfse","archive"].forEach(t=>{const b=$("#fiscal-tab-"+t);if(b)b.classList.toggle("active",t===tab)});
+  if(tab==="invoice")renderInvoiceTab();
+  if(tab==="nfse")renderNfseTab();
+  if(tab==="archive")renderFiscalArchive();
+}
+function fiscalContractSelectHTML(){
+  return `<label for="fiscal-contract">Contrato</label>
+  <select id="fiscal-contract" onchange="fiscalContractId=this.value;onFiscalContractChange()">
+    <option value="">Selecione um contrato…</option>
+    ${fiscalContracts.map(c=>`<option value="${c.id}" ${String(fiscalContractId)===String(c.id)?"selected":""}>${esc(c.code||c.id)} — ${esc(c.client_name||"")} · ${fmtDate(contractEvent(c).start)} · ${fmt(c.contract_value)}</option>`).join("")}
+  </select>`;
+}
+function onFiscalContractChange(){fiscalData=null;if(state.fiscalTab==="invoice")renderInvoiceTab();else renderNfseTab();}
+function getFiscalContract(){return fiscalContracts.find(c=>String(c.id)===String(fiscalContractId))||null}
+
+/* ----- Dados da fatura / NFS-e (API com fallback local) ----- */
+function computeInvoiceData(c){
+  const ev=contractEvent(c);
+  const cl=c.client||clientById(c.client_id)||{};
+  const total=num(c.contract_value);
+  const tax=getContractTax(c);
+  const p=c.proposal||{};
+  const desc=p.event_description||`Locação de equipamentos holográficos e prestação de serviços — ${ev.city||""} — ${fmtDate(ev.start)} a ${fmtDate(ev.end)}`.trim();
+  return{
+    contract_id:c.id,contract_code:c.code,
+    tomador_name:clientName(cl)||c.client_name||"",
+    tomador_cnpj:cl.cnpj||"",
+    tomador_address:cl.address||"",
+    tomador_email:cl.email||"",
+    total,tax_value:tax,net:Math.max(0,total-tax),
+    competence_date:ev.start||"",
+    event_start:ev.start||"",event_end:ev.end||"",event_location:ev.city||"",
+    description:desc,nbs:NFSE_NBS,service_code:NFSE_SERVICE_CODE,
+    installments:[
+      {label:"1ª parcela — 50% na reserva",value:total/2,due_date:(c.created_at||todayISO()).slice(0,10),status:"Pendente"},
+      {label:"2ª parcela — 50% até o dia anterior à montagem",value:total/2,due_date:ev.start?addDays(ev.start,-1):"",status:"Pendente"}
+    ],
+    bank:{...BANK}
+  };
+}
+async function loadFiscalData(c){
+  const r=await apiSoft("/api/contracts/"+c.id+"/invoice-data");
+  const local=computeInvoiceData(c);
+  if(r.ok&&r.data&&typeof r.data==="object"){
+    const d=r.data;
+    fiscalData={...local,...d,
+      tomador_name:pick(d,["tomador_name","client_name","razao_social"],local.tomador_name),
+      tomador_cnpj:pick(d,["tomador_cnpj","cnpj"],local.tomador_cnpj),
+      tomador_address:pick(d,["tomador_address","address"],local.tomador_address),
+      tomador_email:pick(d,["tomador_email","email"],local.tomador_email),
+      total:num(pick(d,["total","contract_value","value"],local.total)),
+      tax_value:num(pick(d,["tax_value","tax"],local.tax_value)),
+      competence_date:pick(d,["competence_date","competence","event_start"],local.competence_date),
+      description:pick(d,["description","service_description"],local.description),
+      nbs:pick(d,["nbs"],local.nbs),service_code:pick(d,["service_code","code"],local.service_code),
+      installments:Array.isArray(d.installments)&&d.installments.length?d.installments:local.installments,
+      bank:d.bank||local.bank};
+    fiscalFromApi=true;
+  }else{
+    fiscalData=local;fiscalFromApi=false;
+  }
+  return fiscalData;
+}
+
+/* ----- Aba 1: Fatura do contrato ----- */
+async function renderInvoiceTab(){
+  const body=$("#fiscal-body");if(!body)return;
+  body.innerHTML=`<div class="card">${fiscalContractSelectHTML()}<div id="inv-panel"><p class="muted">Selecione um contrato para ver a fatura.</p></div></div>`;
+  const c=getFiscalContract();
+  if(!c)return;
+  const panel=$("#inv-panel");panel.innerHTML=`<div class="empty">Carregando dados da fatura…</div>`;
+  await loadFiscalData(c);
+  renderInvoicePanel();
+}
+function renderInvoicePanel(){
+  const panel=$("#inv-panel");if(!panel||!fiscalData)return;
+  const d=fiscalData;
+  panel.innerHTML=`
+  ${fiscalFromApi?"":`<div class="alert alert-info">O endpoint <b>GET /api/contracts/:id/invoice-data</b> ainda não está disponível no Worker — os valores abaixo foram calculados no navegador a partir do contrato e da proposta.</div>`}
+  <div id="invoice-card">
+    <div class="kv">
+      <div><div class="k">Contrato</div><div class="v">${esc(d.contract_code||"—")}</div></div>
+      <div><div class="k">Tomador / cliente</div><div class="v">${esc(d.tomador_name)}</div><div class="sub muted">CNPJ ${esc(d.tomador_cnpj||"—")}</div></div>
+      <div><div class="k">Evento</div><div class="v">${fmtDate(d.event_start)}${d.event_end?" a "+fmtDate(d.event_end):""}</div><div class="sub muted">${esc(d.event_location||"")}</div></div>
+      <div><div class="k">Competência (NFS-e)</div><div class="v">${fmtDate(d.competence_date)}</div></div>
+    </div>
+    <h2>Parcelas — 50% na reserva + 50% até o dia anterior à montagem</h2>
+    <div class="tbl" style="--cols:2fr 1fr 1fr .8fr">
+      <div class="thead"><div>Parcela</div><div>Vencimento</div><div class="num">Valor</div><div>Status</div></div>
+      ${d.installments.map(x=>`<div class="trow">
+        <div class="cell" data-l="Parcela">${esc(x.label||x.description||"Parcela")}</div>
+        <div class="cell" data-l="Vencimento">${fmtDate(x.due_date||x.dueDate)}</div>
+        <div class="cell num" data-l="Valor">${fmt(x.value??x.amount)}</div>
+        <div class="cell" data-l="Status"><span class="badge ${String(x.status||"").toLowerCase()==="pago"||String(x.status||"").toLowerCase()==="paid"?"b-paid":"b-pending"}">${esc(x.status||"Pendente")}</span></div>
+      </div>`).join("")}
+    </div>
+    <div class="total-box">
+      <div class="line"><span>Valor total do contrato</span><b>${fmt(d.total)}</b></div>
+      <div class="line"><span>Imposto — Simples Nacional (informado no contrato)</span><b>${fmt(d.tax_value)}</b></div>
+      <div class="line grand"><span>Líquido</span><span>${fmt(d.net)}</span></div>
+    </div>
+    <h2>Dados bancários</h2>
+    <div class="bank-box">
+      <div class="bank-line"><span>Banco</span><b>${esc(d.bank.bank||BANK.bank)}</b></div>
+      <div class="bank-line"><span>Agência</span><b>${esc(d.bank.agency||BANK.agency)}</b></div>
+      <div class="bank-line"><span>Conta</span><b>${esc(d.bank.account||BANK.account)}</b></div>
+      <div class="bank-line"><span>Titular</span><b>${esc(d.bank.holder||BANK.holder)}</b></div>
+      <div class="bank-line"><span>CNPJ</span><b>${esc(d.bank.cnpj||BANK.cnpj)}</b></div>
+    </div>
+    <p class="hint">Fatura referente à locação de bens móveis — não há incidência de ISS (STF, Súmula Vinculante 31). A partir de 01/01/2027 a NFS-e é obrigatória (LC 214/2025, art. 60).</p>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-primary" onclick="printInvoice()">Imprimir / salvar PDF da fatura</button>
+    <button class="btn btn-ghost" onclick="registerInvoice()">Registrar fatura no sistema</button>
+    <button class="btn btn-ghost" onclick="setFiscalTab('nfse')">Preparar NFS-e →</button>
+  </div>
+  <div id="inv-reg-msg"></div>`;
+}
+function invoicePrintHTML(d){
+  const rows=d.installments.map(x=>`<tr><td>${esc(x.label||"Parcela")}</td><td>${fmtDate(x.due_date||x.dueDate)}</td><td style="text-align:right">${fmt(x.value??x.amount)}</td></tr>`).join("");
+  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Fatura ${esc(d.contract_code||"")}</title>
+  <style>body{font-family:Arial,sans-serif;color:#1e2a32;max-width:680px;margin:32px auto;padding:0 20px}
+  h1{font-size:20px}h2{font-size:15px;margin-top:24px}table{width:100%;border-collapse:collapse;margin-top:8px}
+  td,th{border-bottom:1px solid #ccc;padding:8px;text-align:left;font-size:14px}
+  .tot{font-weight:700;font-size:16px}.muted{color:#5a6b76;font-size:13px}</style></head><body>
+  <h1>FATURA — ${esc(d.contract_code||"")}</h1>
+  <p><b>Hyperview Marketing e Eventos</b> — CNPJ ${esc(BANK.cnpj)}<br>
+  <b>Tomador:</b> ${esc(d.tomador_name)} — CNPJ ${esc(d.tomador_cnpj||"—")}<br>
+  <b>Evento:</b> ${fmtDate(d.event_start)}${d.event_end?" a "+fmtDate(d.event_end):""} — ${esc(d.event_location||"")}</p>
+  <table><thead><tr><th>Parcela</th><th>Vencimento</th><th style="text-align:right">Valor</th></tr></thead><tbody>${rows}</tbody></table>
+  <p class="tot">Total: ${fmt(d.total)}</p>
+  <h2>Dados bancários</h2>
+  <p>Banco ${esc(d.bank.bank||BANK.bank)} — Ag. ${esc(d.bank.agency||BANK.agency)} — Conta ${esc(d.bank.account||BANK.account)}<br>Titular: ${esc(d.bank.holder||BANK.holder)} — CNPJ ${esc(d.bank.cnpj||BANK.cnpj)}</p>
+  <p class="muted">Locação de bens móveis — sem incidência de ISS (STF, Súmula Vinculante 31). A partir de 01/01/2027 a NFS-e é obrigatória (LC 214/2025, art. 60, código ${NFSE_SERVICE_CODE}).</p>
+  <script>window.onload=function(){window.print()}<\/script></body></html>`;
+}
+function printInvoice(){
+  if(!fiscalData)return;
+  const w=window.open("","_blank");
+  if(!w){toast("Permita pop-ups para imprimir a fatura.",false);return}
+  w.document.write(invoicePrintHTML(fiscalData));
+  w.document.close();
+}
+async function registerInvoice(){
+  if(!fiscalData)return;
+  const msg=$("#inv-reg-msg");if(msg)msg.innerHTML=`<div class="alert alert-info">Registrando fatura…</div>`;
+  let expenses=0;
+  try{const r=await api("/api/expenses?contract_id="+fiscalData.contract_id);const arr=Array.isArray(r)?r:(r.items||r.expenses||[]);expenses=arr.reduce((a,e)=>a+num(e.value),0)}catch(e){}
+  const r=await apiSoft("/api/invoices",{method:"POST",body:JSON.stringify({
+    contract_id:fiscalData.contract_id,
+    installments:fiscalData.installments.map(x=>({label:x.label,value:num(x.value??x.amount),due_date:x.due_date||x.dueDate||"",status:x.status||"Pendente"})),
+    billing_status:"Pendente",revenue:num(fiscalData.total),expenses,profit:num(fiscalData.total)-expenses
+  })});
+  if(r.ok){if(msg)msg.innerHTML=`<div class="alert alert-ok">Fatura registrada no sistema.</div>`;toast("Fatura registrada.")}
+  else if(msg)msg.innerHTML=errBox(new Error("Não foi possível registrar a fatura: "+r.error));
+}
+
+/* ----- Aba 2: Preparar NFS-e (rotina guiada) ----- */
+async function renderNfseTab(){
+  const body=$("#fiscal-body");if(!body)return;
+  body.innerHTML=`<div class="card">${fiscalContractSelectHTML()}<div id="nfse-panel"><p class="muted">Selecione um contrato para preparar a NFS-e.</p></div></div>`;
+  const c=getFiscalContract();
+  if(!c)return;
+  const panel=$("#nfse-panel");panel.innerHTML=`<div class="empty">Carregando dados da NFS-e…</div>`;
+  await loadFiscalData(c);
+  renderNfsePanel();
+}
+function renderNfsePanel(){
+  const panel=$("#nfse-panel");if(!panel||!fiscalData)return;
+  const d=fiscalData;
+  const c=getFiscalContract();
+  const steps=getNfseSteps(c.id);
+  const evBefore=d.event_start&&d.event_start<NFSE_RULE_DATE;
+  const rule = evBefore
+    ?{cls:"rule-banner",title:"Evento em 2026 — NÃO emitir NFS-e",
+      text:"Para este evento a NFS-e <b>não</b> deve ser emitida: locação de bens móveis não sofre incidência de ISS (STF, Súmula Vinculante 31). O documento fiscal é a <b>fatura + contrato</b>. A rotina abaixo só se aplica se o evento for remarcado para 2027."}
+    :{cls:"rule-banner ok",title:"Evento em 2027 — NFS-e OBRIGATÓRIA",
+      text:"A partir de <b>01/01/2027</b> a NFS-e é <b>obrigatória</b> para locação de bens móveis (LC 214/2025, art. 60 — código <b>"+NFSE_SERVICE_CODE+"</b>). Siga a rotina guiada abaixo."};
+  panel.innerHTML=`
+  ${fiscalFromApi?"":`<div class="alert alert-info">O endpoint <b>GET /api/contracts/:id/invoice-data</b> ainda não está disponível no Worker — os dados abaixo foram montados no navegador a partir do contrato, da proposta e do cliente.</div>`}
+  <div class="alert ${rule.cls}"><b>${rule.title}.</b> ${rule.text}</div>
+  <h2>Dados para a NFS-e</h2>
+  <div class="kv">
+    <div><div class="k">Tomador</div><div class="v">${esc(d.tomador_name)}</div><div class="sub muted">${esc(d.tomador_address||"")}</div></div>
+    <div><div class="k">CNPJ do tomador</div><div class="v">${esc(d.tomador_cnpj||"—")}</div></div>
+    <div><div class="k">E-mail do tomador</div><div class="v">${esc(d.tomador_email||"—")}</div></div>
+    <div><div class="k">Valor do serviço</div><div class="v">${fmt(d.total)}</div></div>
+    <div><div class="k">Imposto (Simples Nacional)</div><div class="v">${fmt(d.tax_value)}</div><div class="sub muted">informado no contrato</div></div>
+    <div><div class="k">NBS</div><div class="v">${esc(d.nbs)}</div><div class="sub muted">locação de máquinas e equipamentos sem operador</div></div>
+    <div><div class="k">Código do serviço</div><div class="v">${esc(d.service_code)}</div><div class="sub muted">LC 214/2025, art. 60</div></div>
+    <div><div class="k">Competência</div><div class="v">${fmtDate(d.competence_date)}</div><div class="sub muted">data do evento</div></div>
+  </div>
+  <div class="mt"><label>Descrição do serviço (como vai na nota)</label>
+  <textarea id="nfse-desc" rows="3">${esc(d.description)}</textarea></div>
+
+  <h2>Rotina guiada de emissão</h2>
+  <div class="steps">
+    <div class="step ${steps.s1?"done":steps.s1===false?"":"current"}">
+      <div class="step-dot">${steps.s1?"✓":"1"}</div>
+      <div><h4>Revisar os dados</h4><p>Confira tomador, CNPJ, valor, NBS, código ${NFSE_SERVICE_CODE} e competência (${fmtDate(d.competence_date)}). Corrija no contrato/cliente se algo estiver errado.</p>
+      <div class="step-actions"><button class="btn btn-ghost btn-small" onclick="setNfseStep('${c.id}','s1',${steps.s1?"false":"true"})">${steps.s1?"Desmarcar revisão":"Dados revisados"}</button></div></div>
+    </div>
+    <div class="step ${steps.s2?"done":""}">
+      <div class="step-dot">${steps.s2?"✓":"2"}</div>
+      <div><h4>Abrir o portal Emissor Nacional</h4><p>O login gov.br já está salvo no navegador. <b>Nunca</b> digite a senha gov.br dentro do CRM.</p>
+      <div class="step-actions"><a class="btn btn-primary btn-small" href="${NFSE_PORTAL}" target="_blank" rel="noopener" onclick="setNfseStep('${c.id}','s2',true)">Abrir o Emissor Nacional ↗</a></div></div>
+    </div>
+    <div class="step ${steps.s3?"done":""}">
+      <div class="step-dot">${steps.s3?"✓":"3"}</div>
+      <div><h4>Emitir a NFS-e no portal</h4><p>No portal, preencha com os dados acima (tomador, valor, NBS ${NFSE_NBS}, código ${NFSE_SERVICE_CODE}, competência ${fmtDate(d.competence_date)}) e conclua a emissão.</p>
+      <div class="step-actions"><button class="btn btn-ghost btn-small" onclick="setNfseStep('${c.id}','s3',${steps.s3?"false":"true"})">${steps.s3?"Desmarcar emissão":"Emiti no portal"}</button></div></div>
+    </div>
+    <div class="step ${steps.s4?"done":""}">
+      <div class="step-dot">${steps.s4?"✓":"4"}</div>
+      <div><h4>Registrar a nota aqui</h4><p>Cole de volta o número, a chave de acesso e o link do portal, e salve no arquivo de notas emitidas.</p>
+      <div class="step-actions" style="display:block">
+        <label for="nfse-number">Número da NFS-e *</label><input id="nfse-number" placeholder="Ex.: 000123" value="${esc(steps.number||"")}">
+        <label for="nfse-key">Chave de acesso *</label><input id="nfse-key" placeholder="Chave de acesso da NFS-e" value="${esc(steps.access_key||"")}">
+        <label for="nfse-url">Link do portal</label><input id="nfse-url" type="url" placeholder="https://www.gov.br/nfse/…" value="${esc(steps.portal_url||"")}">
+        <div class="btn-row"><button class="btn btn-primary" onclick="saveFiscalDocument()">Salvar documento fiscal</button>
+        <button class="btn btn-ghost" onclick="copyNfseData()">Copiar dados</button></div>
+        <div id="nfse-save-msg" class="mt"></div>
+      </div></div>
+    </div>
+  </div>`;
+}
+function copyNfseData(){
+  if(!fiscalData)return;
+  const d=fiscalData;
+  const text=[
+    `NFS-e — ${d.contract_code||""}`,
+    `Tomador: ${d.tomador_name} — CNPJ ${d.tomador_cnpj||"—"}`,
+    `Valor: ${fmt(d.total)}`,
+    `NBS: ${d.nbs} — Código: ${d.service_code}`,
+    `Competência: ${fmtDate(d.competence_date)}`,
+    `Descrição: ${($("#nfse-desc")||{}).value||d.description}`,
+    `Número: ${($("#nfse-number")||{}).value||""}`,
+    `Chave de acesso: ${($("#nfse-key")||{}).value||""}`,
+    `Link: ${($("#nfse-url")||{}).value||""}`
+  ].join("\n");
+  (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject())
+    .then(()=>toast("Dados da NFS-e copiados."))
+    .catch(()=>toast("Não foi possível copiar automaticamente.",false));
+}
+async function saveFiscalDocument(){
+  if(!fiscalData)return;
+  const c=getFiscalContract();
+  const number=($("#nfse-number")?.value||"").trim();
+  const accessKey=($("#nfse-key")?.value||"").trim();
+  const portalUrl=($("#nfse-url")?.value||"").trim();
+  const msg=$("#nfse-save-msg");
+  if(!number||!accessKey){if(msg)msg.innerHTML=`<div class="alert alert-err">Informe o número e a chave de acesso da NFS-e.</div>`;return}
+  const steps=getNfseSteps(c.id);
+  steps.number=number;steps.access_key=accessKey;steps.portal_url=portalUrl;
+  localStorage.setItem(nfseStepsKey(c.id),JSON.stringify(steps));
+  if(msg)msg.innerHTML=`<div class="alert alert-info">Salvando documento fiscal…</div>`;
+  const r=await apiSoft("/api/fiscal-documents",{method:"POST",body:JSON.stringify({
+    contract_id:c.id,type:"nfse",status:"emitida",number,access_key:accessKey,portal_url:portalUrl,
+    tomador_name:fiscalData.tomador_name,tomador_cnpj:fiscalData.tomador_cnpj,
+    value:num(fiscalData.total),competence_date:fiscalData.competence_date,
+    description:($("#nfse-desc")?.value||fiscalData.description),
+    nbs:fiscalData.nbs,service_code:fiscalData.service_code
+  })});
+  if(r.ok){
+    setNfseStep(c.id,"s4",true);
+    if(msg)msg.innerHTML=`<div class="alert alert-ok">NFS-e registrada no arquivo de notas emitidas.</div>`;
+    toast("NFS-e registrada.");
+  }else{
+    if(msg)msg.innerHTML=`<div class="alert alert-err"><b>Não foi possível salvar no Worker:</b> ${esc(r.error)}<br>O número, a chave e o link ficaram guardados no rascunho deste contrato neste navegador. Use “Copiar dados” para não perder nada — o endpoint <b>POST /api/fiscal-documents</b> ainda não está implantado.</div>`;
+  }
+}
+
+/* ----- Aba 3: Arquivo de notas emitidas ----- */
+async function renderFiscalArchive(){
+  const body=$("#fiscal-body");if(!body)return;
+  body.innerHTML=`<div id="fiscal-filters"></div><div id="fiscal-list"><div class="card empty">Carregando…</div></div>`;
+  const qs=new URLSearchParams();
+  if(fiscalF.client)qs.set("contract_id",fiscalF.client);
+  if(fiscalF.status)qs.set("status",fiscalF.status);
+  if(fiscalF.q)qs.set("search",fiscalF.q);
+  const r=await apiSoft("/api/fiscal-documents"+(qs.toString()?"?"+qs.toString():""));
+  if(!r.ok){
+    $("#fiscal-list").innerHTML=`<div class="card empty"><div class="big">🧾</div>
+      <p><b>Arquivo de notas fiscais indisponível no momento.</b></p>
+      <p class="muted">O endpoint <b>GET /api/fiscal-documents</b> ainda não está implantado no Worker (${esc(r.error)}).<br>
+      As notas registradas pela rotina guiada ficam guardadas no rascunho do contrato neste navegador até o endpoint existir.</p></div>`;
+    return;
+  }
+  fiscalDocs=Array.isArray(r.data)?r.data:(r.data.items||r.data.documents||[]);
+  drawFiscalArchive(true);
+}
+function drawFiscalArchive(rebuild){
+  const box=$("#fiscal-filters");if(!box)return;
+  const counts=statusCounts(fiscalDocs,d=>d.status||"—");
+  if(rebuild||!box.dataset.built){
+    box.innerHTML=filterBarHTML(fiscalF,{prefix:"fiscalF",onDraw:"drawFiscalArchive",
+      placeholder:"Buscar por tomador, número ou chave…",
+      statuses:[["emitida","Emitida"],["pendente","Pendente"],["cancelada","Cancelada"],["rascunho","Rascunho"]],counts,total:fiscalDocs.length,
+      clients:false,dates:true,values:true});
+    box.dataset.built="1";
+    const typeSel=document.createElement("div");
+    typeSel.innerHTML=`<label for="fiscalF-type">Tipo</label><select id="fiscalF-type" onchange="fiscalF._type=this.value;drawFiscalArchive()">
+      <option value="">Todos os tipos</option>
+      <option value="nfse" ${fiscalF._type==="nfse"?"selected":""}>NFS-e</option>
+      <option value="fatura" ${fiscalF._type==="fatura"?"selected":""}>Fatura</option>
+    </select>`;
+    box.querySelector(".f-grid").appendChild(typeSel);
+  }
+  const get={date:d=>d.competence_date||d.created_at,value:d=>d.value,name:d=>d.tomador_name||d.client_name,status:d=>d.status,clientId:d=>d.contract_id,
+    hay:d=>[d.number,d.access_key,d.tomador_name,d.tomador_cnpj,d.description].join(" ")};
+  let list=applySmartFilters(fiscalDocs,fiscalF,get);
+  if(fiscalF._type)list=list.filter(d=>String(d.type||"").toLowerCase()===fiscalF._type);
+  setFilterCount("fiscalF",list.length,fiscalDocs.length);
+  $("#fiscal-list").innerHTML=list.length?`<div class="tbl" style="--cols:.7fr .7fr 1.5fr .9fr .8fr .8fr auto">
+    <div class="thead"><div>Número</div><div>Tipo</div><div>Tomador</div><div>Competência</div><div>Status</div><div class="num">Valor</div><div></div></div>
+    ${list.map(d=>`<div class="trow">
+      <div class="cell" data-l="Número"><b>${esc(d.number||"—")}</b>${d.portal_url?`<div class="sub"><a href="${esc(d.portal_url)}" target="_blank" rel="noopener">Ver no portal ↗</a></div>`:""}</div>
+      <div class="cell" data-l="Tipo"><span class="badge ${String(d.type).toLowerCase()==="nfse"?"b-info":"b-draft"}">${esc(String(d.type||"").toUpperCase())}</span></div>
+      <div class="cell" data-l="Tomador">${esc(d.tomador_name||d.client_name||"—")}<div class="sub">CNPJ ${esc(d.tomador_cnpj||"—")}</div></div>
+      <div class="cell" data-l="Competência">${fmtDate(d.competence_date)}</div>
+      <div class="cell" data-l="Status"><span class="badge ${String(d.status).toLowerCase()==="emitida"?"b-ok":String(d.status).toLowerCase()==="cancelada"?"b-bad":"b-pending"}">${esc(d.status||"—")}</span></div>
+      <div class="cell num" data-l="Valor">${fmt(d.value)}</div>
+      <div class="cell actions no-label">
+        <button class="btn btn-ghost btn-small" onclick="fiscalDocForm('${d.id}')">Editar</button>
+        <button class="btn btn-ghost btn-small" onclick="deleteFiscalDoc('${d.id}')">Excluir</button>
+      </div>
+    </div>`).join("")}</div>`
+    :`<div class="card empty"><div class="big">🧾</div>Nenhum documento fiscal encontrado com esses filtros.</div>`;
+}
+function fiscalDocForm(id){
+  const d=id?fiscalDocs.find(x=>String(x.id)===String(id)):null;
+  if(!d){toast("Documento não encontrado.",false);return}
+  openModal(`<h3>${d?"Editar documento fiscal":"Novo documento"}</h3>
+  <form id="fd-form">
+    <div class="row">
+      <div><label for="fd-type">Tipo</label><select id="fd-type"><option value="nfse" ${d.type==="nfse"?"selected":""}>NFS-e</option><option value="fatura" ${d.type==="fatura"?"selected":""}>Fatura</option></select></div>
+      <div><label for="fd-status">Status</label><select id="fd-status">${["emitida","pendente","cancelada","rascunho"].map(s=>`<option ${d.status===s?"selected":""}>${s}</option>`).join("")}</select></div>
+    </div>
+    <label for="fd-number">Número *</label><input id="fd-number" required value="${esc(d.number||"")}">
+    <label for="fd-key">Chave de acesso</label><input id="fd-key" value="${esc(d.access_key||"")}">
+    <label for="fd-url">Link do portal</label><input id="fd-url" type="url" value="${esc(d.portal_url||"")}">
+    <label for="fd-tomador">Tomador</label><input id="fd-tomador" value="${esc(d.tomador_name||"")}">
+    <label for="fd-cnpj">CNPJ do tomador</label><input id="fd-cnpj" value="${esc(d.tomador_cnpj||"")}">
+    <div class="row">
+      <div><label for="fd-value">Valor (R$)</label><input type="number" id="fd-value" min="0" step="0.01" value="${num(d.value)||""}"></div>
+      <div><label for="fd-comp">Competência</label><input type="date" id="fd-comp" value="${(d.competence_date||"").slice(0,10)}"></div>
+    </div>
+    <label for="fd-desc">Descrição do serviço</label><textarea id="fd-desc" rows="2">${esc(d.description||"")}</textarea>
+    <div class="btn-row"><button type="button" class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+    <button class="btn btn-primary" type="submit">Salvar</button></div>
+  </form>`);
+  $("#fd-form").addEventListener("submit",async ev=>{
+    ev.preventDefault();
+    const payload={type:$("#fd-type").value,status:$("#fd-status").value,number:$("#fd-number").value,
+      access_key:$("#fd-key").value,portal_url:$("#fd-url").value,tomador_name:$("#fd-tomador").value,
+      tomador_cnpj:$("#fd-cnpj").value,value:num($("#fd-value").value),competence_date:$("#fd-comp").value,
+      description:$("#fd-desc").value};
+    try{
+      await api("/api/fiscal-documents/"+d.id,{method:"PUT",body:JSON.stringify(payload)});
+      closeModal();toast("Documento atualizado.");renderFiscalArchive();
+    }catch(e){toast(e.message,false)}
+  });
+}
+function deleteFiscalDoc(id){
+  confirmModal("Excluir documento fiscal?","O registro sai do arquivo de notas emitidas. Esta ação não pode ser desfeita.","Excluir",async()=>{
+    try{await api("/api/fiscal-documents/"+id,{method:"DELETE"});toast("Documento excluído.");renderFiscalArchive();}catch(e){toast(e.message,false)}
+  });
+}
+</script>
+
+<script>
+/* ================= CLIENTES ================= */
+let clientF=newFilters();window.clientF=clientF;
+async function renderClients(){
+  const v=$("#view");
+  v.innerHTML=`<div class="page-head"><h1>Clientes</h1><div class="btn-row"><button class="btn btn-ghost" id="btn-sync-clients" onclick="syncAsaasFromClients()">↻ Sincronizar Asaas</button><button class="btn btn-primary" onclick="clientForm()">+ Novo cliente</button></div></div>
+  <div id="client-filters"></div><div id="clientlist"></div>`;
+  try{const r=await api("/api/clients");clientsCache=Array.isArray(r)?r:(r.items||r.clients||[]);}catch(e){$("#clientlist").innerHTML=errBox(e);return}
+  drawClientList(true);
+}
+function asaasBadge(c){
+  const st=c.asaas_sync_status||(c.asaas_customer_id?"synced":"not_synced");
+  if(st==="synced")return `<span class="badge b-ok" title="Vinculado ao Asaas${c.asaas_customer_id?": "+esc(c.asaas_customer_id):""}">Asaas: Sincronizado</span>`;
+  if(st==="pending")return `<span class="badge b-pending" title="${esc(c.asaas_sync_error||"Falha na sincronização com o Asaas — tente de novo na ficha do cliente.")}">Asaas: Pendente</span>`;
+  return `<span class="badge b-draft">Asaas: Não sincronizado</span>`;
+}
+async function syncAsaasFromClients(){
+  const btn=$("#btn-sync-clients");if(btn){btn.disabled=true;btn.textContent="Sincronizando…"}
+  try{
+    const r=await api("/api/sync/asaas",{method:"POST",body:JSON.stringify({})});
+    toast(`Asaas sincronizado: ${r.clientes_atualizados||0} cliente(s), ${r.pagamentos_importados||0} pagamento(s).`);
+    renderClients();
+  }catch(e){toast(e.message,false);if(btn){btn.disabled=false;btn.textContent="↻ Sincronizar Asaas"}}
+}
+async function syncClientAsaas(id){
+  try{
+    const r=await api("/api/clients/"+id+"/sync-asaas",{method:"POST",body:JSON.stringify({})});
+    const i=clientsCache.findIndex(x=>String(x.id)===String(id));
+    if(i>=0)clientsCache[i]={...clientsCache[i],...r};
+    toast(r.asaas&&r.asaas.message?r.asaas.message:"Sincronização concluída.");
+    clientDetail(id);
+  }catch(e){toast(e.message,false)}
+}
+function drawClientList(rebuild){
+  const box=$("#client-filters");if(!box)return;
+  if(rebuild||!box.dataset.built){
+    box.innerHTML=filterBarHTML(clientF,{prefix:"clientF",onDraw:"drawClientList",
+      placeholder:"Buscar por nome, CNPJ, e-mail ou cidade…",
+      statuses:null,total:clientsCache.length,clients:false,dates:false,values:false,
+      sorts:[["name-asc","Nome A–Z"],["name-desc","Nome Z–A"],["date-desc","Mais recentes"],["date-asc","Mais antigos"]]});
+    box.dataset.built="1";
+  }
+  const get={date:c=>c.created_at,value:()=>0,name:c=>clientName(c),status:()=>"",clientId:c=>c.id,
+    hay:c=>[c.razao_social,c.nome_fantasia,c.cnpj,c.email,c.address,c.contact_name].join(" ")};
+  const list=applySmartFilters(clientsCache,clientF,get);
+  setFilterCount("clientF",list.length,clientsCache.length);
+  $("#clientlist").innerHTML=list.length?`<div class="tbl" style="--cols:1.4fr 1fr 1.1fr 1.1fr 1fr auto">
+    <div class="thead"><div>Cliente</div><div>CNPJ</div><div>Contato</div><div>Endereço</div><div>Asaas</div><div></div></div>
+    ${list.map(c=>`<div class="trow">
+      <div class="cell" data-l="Cliente"><b>${esc(clientName(c))}</b>${c.nome_fantasia&&c.razao_social&&c.nome_fantasia!==c.razao_social?`<div class="sub">${esc(c.razao_social)}</div>`:""}</div>
+      <div class="cell" data-l="CNPJ">${esc(c.cnpj||"—")}</div>
+      <div class="cell" data-l="Contato">${esc(c.contact_name||"—")}<div class="sub">${esc(c.email||"")}${c.whatsapp?`<br>${esc(c.whatsapp)}`:""}</div></div>
+      <div class="cell" data-l="Endereço">${esc(c.address||"—")}</div>
+      <div class="cell" data-l="Asaas">${asaasBadge(c)}</div>
+      <div class="cell actions no-label"><button class="btn btn-ghost btn-small" onclick="clientDetail('${c.id}')">Ficha</button></div>
+    </div>`).join("")}</div>`
+    :`<div class="card empty"><div class="big">👥</div>Nenhum cliente encontrado com esses filtros.</div>`;
+}
+function cnpjDigits(s){return String(s||"").replace(/\D/g,"")}
+function cnpjMask(s){const d=cnpjDigits(s).slice(0,14);let o="";if(d.length>0)o=d.slice(0,2);if(d.length>2)o+="."+d.slice(2,5);if(d.length>5)o+="."+d.slice(5,8);if(d.length>8)o+="/"+d.slice(8,12);if(d.length>12)o+="-"+d.slice(12,14);return o}
+function validCNPJ(s){
+  const c=cnpjDigits(s);
+  if(c.length!==14||/^(\d)\1+$/.test(c))return false;
+  const calc=(base,weights)=>{let sum=0;for(let i=0;i<base.length;i++)sum+=Number(base[i])*weights[i];const r=sum%11;return r<2?0:11-r};
+  const d1=calc(c.slice(0,12),[5,4,3,2,9,8,7,6,5,4,3,2]);
+  const d2=calc(c.slice(0,12)+d1,[6,5,4,3,2,9,8,7,6,5,4,3,2]);
+  return d1===Number(c[12])&&d2===Number(c[13]);
+}
+function clientForm(id){
+  const c=id?clientsCache.find(x=>String(x.id)===String(id)):null;
+  openModal(`<h3>${c?"Editar cliente":"Novo cliente"}</h3>
+  <form id="cl-form">
+    <label for="cl-name">Razão social / nome *</label><input id="cl-name" required value="${esc(c?.razao_social||"")}">
+    <label for="cl-trade">Nome fantasia</label><input id="cl-trade" value="${esc(c?.nome_fantasia||"")}">
+    <label for="cl-cnpj">CNPJ * (14 dígitos)</label><input id="cl-cnpj" required value="${esc(c?.cnpj||"")}" placeholder="00.000.000/0001-00" maxlength="18">
+    <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button type="button" class="btn btn-ghost btn-small" id="cl-cnpj-lookup-btn">Buscar dados da empresa</button><span id="cl-cnpj-lookup" class="muted" style="font-size:12px"></span></div>
+    <div class="alert alert-err" id="cl-cnpj-err" style="display:none;margin-top:8px"></div>
+    <label for="cl-addr">Endereço completo (rua, número, cidade/UF)</label><input id="cl-addr" value="${esc(c?.address||"")}">
+    <label for="cl-contact">Contato</label><input id="cl-contact" value="${esc(c?.contact_name||"")}">
+    <label for="cl-email">E-mail</label><input type="email" id="cl-email" value="${esc(c?.email||"")}">
+    <label for="cl-phone">Telefone / WhatsApp</label><input id="cl-phone" value="${esc(c?.whatsapp||"")}">
+    <label for="cl-asaas">ID do cliente no Asaas (se houver)</label><input id="cl-asaas" value="${esc(c?.asaas_customer_id||"")}">
+    <div class="btn-row"><button type="button" class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+    <button class="btn btn-primary" type="submit">${c?"Salvar":"Cadastrar"}</button></div>
+  </form>`);
+  $("#cl-cnpj").addEventListener("input",e=>{
+    const m=cnpjMask(e.target.value);if(e.target.value!==m)e.target.value=m;
+    const d=cnpjDigits(e.target.value);
+    const er=$("#cl-cnpj-err");
+    if(d.length===14&&!validCNPJ(d)){er.textContent="CNPJ inválido (dígitos verificadores não conferem).";er.style.display="block"}
+    else{
+      const dup=clientsCache.find(x=>cnpjDigits(x.cnpj)===d&&(!c||String(x.id)!==String(c.id)));
+      if(d.length===14&&dup){er.textContent="Atenção: este CNPJ já está cadastrado como “"+clientName(dup)+"”. Cadastro único por CNPJ.";er.style.display="block"}
+      else er.style.display="none";
+    }
+  });
+  let lastLookup="";
+  async function lookupCnpjFill(){
+    const d=cnpjDigits($("#cl-cnpj").value);
+    const st=$("#cl-cnpj-lookup");
+    if(d.length!==14||!validCNPJ(d)){st.textContent="Digite um CNPJ válido (14 dígitos) para buscar.";return}
+    if(d===lastLookup)return;
+    lastLookup=d;
+    st.textContent="Consultando Receita Federal…";
+    try{
+      const r=await api("/api/cnpj/"+d);
+      const set=(id,v)=>{const el=$(id);if(el&&!el.value&&v)el.value=v};
+      set("#cl-name",r.razao_social);set("#cl-trade",r.nome_fantasia);set("#cl-addr",r.address);set("#cl-phone",r.whatsapp);set("#cl-email",r.email);
+      st.textContent=r.situacao&&r.situacao.toUpperCase()!=="ATIVA"?("Atenção: empresa com situação “"+r.situacao+"”. Dados preenchidos — confira antes de salvar."):("Dados da Receita Federal preenchidos — confira e ajuste se preciso.");
+    }catch(e){
+      lastLookup="";
+      st.textContent=/404|não encontrado/i.test(e.message||"")?"CNPJ não encontrado na Receita Federal — confira os dígitos ou preencha manualmente.":"Não foi possível consultar agora — preencha manualmente.";
+    }
+  }
+  $("#cl-cnpj").addEventListener("blur",lookupCnpjFill);
+  $("#cl-cnpj-lookup-btn").addEventListener("click",lookupCnpjFill);
+  $("#cl-form").addEventListener("submit",async ev=>{
+    ev.preventDefault();
+    const d=cnpjDigits($("#cl-cnpj").value);
+    if(d.length!==14){toast("CNPJ deve ter 14 dígitos.",false);return}
+    if(!validCNPJ(d)){toast("CNPJ inválido.",false);return}
+    const dup=clientsCache.find(x=>cnpjDigits(x.cnpj)===d&&(!c||String(x.id)!==String(c.id)));
+    if(dup){toast("Este CNPJ já está cadastrado ("+clientName(dup)+"). Cadastro único por CNPJ.",false);return}
+    const payload={razao_social:$("#cl-name").value,nome_fantasia:$("#cl-trade").value,cnpj:d,address:$("#cl-addr").value,contact_name:$("#cl-contact").value,email:$("#cl-email").value,whatsapp:$("#cl-phone").value,asaas_customer_id:$("#cl-asaas").value||null};
+    try{
+      if(c){await api("/api/clients/"+c.id,{method:"PUT",body:JSON.stringify(payload)});closeModal();toast("Cliente atualizado.");}
+      else{
+        const r=await api("/api/clients",{method:"POST",body:JSON.stringify(payload)});
+        closeModal();
+        if(r&&r.asaas&&r.asaas.status==="synced")toast("Cliente cadastrado e sincronizado com o Asaas.");
+        else if(r&&r.asaas&&r.asaas.status==="pending")toast("Cliente cadastrado no CRM. "+(r.asaas.message||"Sincronização com o Asaas pendente."),false);
+        else toast("Cliente cadastrado.");
+      }
+      renderClients();
+    }catch(e){toast(e.message,false)}
+  });
+}
+async function clientDetail(id){
+  const c=clientsCache.find(x=>String(x.id)===String(id));
+  if(!c)return;
+  const v=$("#view");
+  let props=[],contracts=[];
+  try{const r=await api("/api/proposals?search="+encodeURIComponent(clientName(c)));props=Array.isArray(r)?r:(r.items||r.proposals||[])}catch(e){}
+  try{const r=await api("/api/contracts");contracts=Array.isArray(r)?r:(r.items||r.contracts||[])}catch(e){}
+  props=props.filter(p=>String(p.client_id)===String(id));
+  contracts=contracts.filter(x=>String(x.client_id)===String(id));
+  v.innerHTML=`<div class="page-head"><h1>${esc(clientName(c))}</h1></div>
+  <p class="muted mb">CNPJ ${esc(c.cnpj||"—")}${c.asaas_customer_id?` · Asaas: ${esc(c.asaas_customer_id)}`:""}</p>
+  <div class="card">
+    <div class="kv">
+      <div><div class="k">Razão social</div><div class="v">${esc(c.razao_social||"—")}</div></div>
+      <div><div class="k">Nome fantasia</div><div class="v">${esc(c.nome_fantasia||"—")}</div></div>
+      <div><div class="k">Contato</div><div class="v">${esc(c.contact_name||"—")}</div><div class="sub muted">${esc(c.email||"")} ${c.whatsapp?("· "+esc(c.whatsapp)):""}</div></div>
+      <div><div class="k">Endereço</div><div class="v">${esc(c.address||"—")}</div></div>
+      <div><div class="k">Asaas</div><div class="v">${asaasBadge(c)}</div>${c.asaas_customer_id?`<div class="sub muted">ID: ${esc(c.asaas_customer_id)}</div>`:""}${c.asaas_sync_error?`<div class="sub muted">${esc(c.asaas_sync_error)}</div>`:""}</div>
+    </div>
+    <div class="btn-row"><button class="btn btn-ghost" onclick="go('clients')">← Voltar</button><button class="btn btn-primary" onclick="clientForm('${c.id}')">Editar</button>${(c.asaas_sync_status||"")!=="synced"?`<button class="btn btn-ghost" onclick="syncClientAsaas('${c.id}')">Sincronizar com o Asaas</button>`:""}</div>
+  </div>
+  <div class="card"><h3>Propostas (${props.length})</h3>
+    ${props.length?`<div class="tbl" style="--cols:1fr 1.2fr .8fr .9fr">
+      <div class="thead"><div>Código</div><div>Evento</div><div>Status</div><div class="num">Valor</div></div>
+      ${props.map(p=>`<div class="trow"><div class="cell" data-l="Código"><b>${esc(p.code||"")}</b></div><div class="cell" data-l="Evento">${fmtDate(p.start_date)} · ${esc(p.event_location||"")}</div><div class="cell" data-l="Status">${PROP_STATUS[p.status]||p.status}</div><div class="cell num" data-l="Valor">${fmt(p.total_value)}</div></div>`).join("")}</div>`:`<p class="muted">Nenhuma proposta.</p>`}
+  </div>
+  <div class="card"><h3>Contratos (${contracts.length})</h3>
+    ${contracts.length?`<div class="tbl" style="--cols:1fr 1.2fr .8fr .9fr">
+      <div class="thead"><div>Código</div><div>Evento</div><div>Status</div><div class="num">Valor</div></div>
+      ${contracts.map(x=>{const ev=contractEvent(x);return `<div class="trow"><div class="cell" data-l="Código"><b>${esc(x.code||"")}</b></div><div class="cell" data-l="Evento">${fmtDate(ev.start)} · ${esc(ev.city||"")}</div><div class="cell" data-l="Status">${CONTRACT_STATUS[x.status]||x.status}</div><div class="cell num" data-l="Valor">${fmt(x.contract_value)}</div></div>`}).join("")}</div>`:`<p class="muted">Nenhum contrato.</p>`}
+  </div>`;
+}
+
+/* ================= ACERTO ENTRE SÓCIOS ================= */
+let settleContracts=[],settleSelected=new Set(),settlePreview=null,settleReimb=[];
+let settleF=newFilters();window.settleF=settleF;
+let settleHist=[],settleHistF=newFilters();window.settleHistF=settleHistF;
+async function renderSettlements(){
+  const v=$("#view");
+  v.innerHTML=`<div class="page-head"><h1>Acerto entre Sócios</h1><p class="sub">Daniel e Natan — divisão 50/50 do líquido de cada acerto. O imposto usado é o preenchido em cada contrato.</p></div>
+  <div id="settle"></div>
+  <div class="card"><h3>Acertos anteriores</h3><div id="settle-hist-filters"></div><div id="settle-history"><div class="empty">Carregando…</div></div></div>`;
+  const el=$("#settle");el.innerHTML=`<div class="card empty">Carregando contratos concluídos…</div>`;
+  try{
+    const r=await api("/api/contracts?status=Concluído");settleContracts=Array.isArray(r)?r:(r.items||r.contracts||[]);
+  }catch(e){try{const r2=await api("/api/contracts");const all=Array.isArray(r2)?r2:(r2.items||r2.contracts||[]);settleContracts=all.filter(c=>c.status==="Concluído")}catch(e2){el.innerHTML=errBox(e2);return}}
+  settleContracts.forEach(c=>{c._tax=getContractTax(c)});
+  el.innerHTML=`<div class="card"><h3>Contratos concluídos — selecione para o acerto</h3>
+    <div id="settle-filters"></div><div id="settle-list"></div>
+    <h3 class="mt">Reembolsos (valores já pagos por um sócio)</h3>
+    <div id="reimb-list"></div>
+    <div class="row">
+      <div><label for="rb-who">Quem pagou</label><select id="rb-who"><option value="daniel">Daniel</option><option value="natan">Natan</option></select></div>
+      <div><label for="rb-desc">Descrição</label><input id="rb-desc" placeholder="Ex.: passagem da equipe"></div>
+      <div><label for="rb-value">Valor (R$)</label><input type="number" id="rb-value" min="0" step="0.01"></div>
+    </div>
+    <button class="btn btn-ghost btn-small mt" onclick="addReimbursement()">+ Adicionar reembolso</button>
+    <div class="row mt">
+      <div><label for="settle-period">Período do acerto *</label><input id="settle-period" value="${esc(monthLabel(todayISO()))}" placeholder="Ex.: Dezembro/2026"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="btn-preview" onclick="previewSettlement()" ${settleSelected.size?"":"disabled"}>Calcular acerto</button>
+    </div>
+    <div id="settle-result"></div>
+  </div>`;
+  drawSettleList(true);
+  drawReimbursements();
+  loadSettlementHistory();
+}
+function drawSettleList(rebuild){
+  const box=$("#settle-filters");if(!box)return;
+  if(rebuild||!box.dataset.built){
+    box.innerHTML=filterBarHTML(settleF,{prefix:"settleF",onDraw:"drawSettleList",
+      placeholder:"Buscar por cliente, código ou cidade…",
+      statuses:null,total:settleContracts.length,clients:true,dates:true,values:true});
+    box.dataset.built="1";
+  }
+  const get={date:c=>contractEvent(c).start,value:c=>c.contract_value,name:c=>c.client_name,status:()=>"",clientId:c=>c.client_id,
+    hay:c=>[c.code,c.client_name,contractEvent(c).city].join(" ")};
+  const list=applySmartFilters(settleContracts,settleF,get);
+  setFilterCount("settleF",list.length,settleContracts.length);
+  $("#settle-list").innerHTML=list.length?`<div class="tbl" style="--cols:auto 1fr 1.4fr 1fr .9fr .9fr">
+    <div class="thead"><div></div><div>Código</div><div>Cliente</div><div>Evento</div><div class="num">Bruto</div><div class="num">Imposto (contrato)</div></div>
+    ${list.map(c=>{const ev=contractEvent(c);return `<div class="trow">
+      <div class="cell no-label"><input type="checkbox" aria-label="Selecionar ${esc(c.code||"")}" data-settle="${c.id}" onchange="toggleSettle('${c.id}',this.checked)" ${settleSelected.has(String(c.id))?"checked":""}></div>
+      <div class="cell" data-l="Código"><b>${esc(c.code||c.id)}</b></div>
+      <div class="cell" data-l="Cliente">${esc(c.client_name||"—")}</div>
+      <div class="cell" data-l="Evento">${fmtDate(ev.start)} · ${esc(ev.city||"")}</div>
+      <div class="cell num" data-l="Bruto">${fmt(c.contract_value)}</div>
+      <div class="cell num" data-l="Imposto (contrato)">${fmt(c._tax)}<div class="sub">${c._tax?"informado":"não informado"}</div></div>
+    </div>`}).join("")}</div>`
+    :`<p class="muted">Nenhum contrato concluído com esses filtros.</p>`;
+}
+function toggleSettle(id,checked){checked?settleSelected.add(String(id)):settleSelected.delete(String(id));const b=$("#btn-preview");if(b)b.disabled=!settleSelected.size}
+function addReimbursement(){
+  const who=$("#rb-who").value,desc=$("#rb-desc").value.trim(),val=num($("#rb-value").value);
+  if(!desc||val<=0){toast("Informe descrição e valor do reembolso.",false);return}
+  settleReimb.push({paid_by:who,description:desc,value:val});
+  $("#rb-desc").value="";$("#rb-value").value="";
+  drawReimbursements();
+}
+function drawReimbursements(){
+  const el=$("#reimb-list");if(!el)return;
+  el.innerHTML=settleReimb.length?`<div class="tbl" style="--cols:1fr 2fr 1fr auto">
+    <div class="thead"><div>Quem pagou</div><div>Descrição</div><div class="num">Valor</div><div></div></div>
+    ${settleReimb.map((r,i)=>`<div class="trow"><div class="cell" data-l="Quem pagou">${r.paid_by==="daniel"?"Daniel":"Natan"}</div><div class="cell" data-l="Descrição">${esc(r.description)}</div><div class="cell num" data-l="Valor">${fmt(r.value)}</div><div class="cell actions no-label"><button class="btn btn-ghost btn-small" onclick="settleReimb.splice(${i},1);drawReimbursements()">✕</button></div></div>`).join("")}</div>`
+    :`<p class="muted">Nenhum reembolso lançado.</p>`;
+}
+async function previewSettlement(){
+  const el=$("#settle-result");
+  el.innerHTML=`<div class="empty">Calculando…</div>`;
+  try{
+    const r=await api("/api/settlements/preview",{method:"POST",body:JSON.stringify({contract_ids:[...settleSelected],reimbursements:settleReimb})});
+    settlePreview=r;
+    const per=r.per_contract||r.contracts||[];
+    const t=r.totals||r;
+    const gross=num(t.gross),tax=num(t.taxes??t.tax),costs=num(t.costs??t.expenses),reimb=num(t.reimbursements),net=num(t.net??gross-tax-costs-reimb);
+    const rate=r.tax_rate;
+    const rateLabel=rate===undefined||rate===null?"":(num(rate)>1?num(rate).toLocaleString("pt-BR")+"%":(num(rate)*100).toLocaleString("pt-BR")+"%");
+    el.innerHTML=`<div class="total-box">
+      <h3>Prévia do acerto</h3>
+      <p class="hint">Valores calculados pela API a partir do imposto informado em cada contrato, das despesas do evento e dos reembolsos lançados.</p>
+      ${per.length?`<div class="tbl" style="--cols:1.2fr .9fr .9fr .9fr .9fr">
+        <div class="thead"><div>Contrato</div><div class="num">Bruto</div><div class="num">Impostos</div><div class="num">Custos</div><div class="num">Líquido</div></div>
+        ${per.map(p=>`<div class="trow"><div class="cell" data-l="Contrato"><b>${esc(p.code||p.contract_id||p.id||"")}</b></div><div class="cell num" data-l="Bruto">${fmt(p.gross??p.total)}</div><div class="cell num" data-l="Impostos">${fmt(p.taxes??p.tax)}</div><div class="cell num" data-l="Custos">${fmt(p.costs??p.expenses)}</div><div class="cell num" data-l="Líquido"><b>${fmt(p.net)}</b></div></div>`).join("")}</div>`:""}
+      <div class="line"><span>Bruto total</span><b>${fmt(gross)}</b></div>
+      <div class="line"><span>Impostos${rateLabel?` (alíquota usada pela API: ${rateLabel})`:""}</span><b>− ${fmt(tax)}</b></div>
+      <div class="line"><span>Custos do evento (despesas)</span><b>− ${fmt(costs)}</b></div>
+      <div class="line"><span>Reembolsos</span><b>− ${fmt(reimb)}</b></div>
+      <div class="line grand"><span>Líquido total</span><span>${fmt(net)}</span></div>
+      <div class="split-box"><div>Daniel (50%)<br><b>${fmt(num(r.daniel_share??net/2))}</b></div><div>Natan (50%)<br><b>${fmt(num(r.natan_share??net/2))}</b></div></div>
+      <div class="btn-row"><button class="btn btn-accent2" onclick="closeSettlement()">Fechar acerto</button></div>
+    </div>`;
+  }catch(e){el.innerHTML=errBox(e)}
+}
+async function closeSettlement(){
+  if(!settlePreview){toast("Calcule a prévia antes de fechar.",false);return}
+  const period=($("#settle-period")?.value||"").trim();
+  if(!period){toast("Informe o período do acerto (ex.: Dezembro/2026).",false);return}
+  confirmModal("Fechar acerto?","O acerto “"+period+"” será registrado com os contratos selecionados e os reembolsos lançados.","Fechar acerto",async()=>{
+    try{
+      const r=await api("/api/settlements",{method:"POST",body:JSON.stringify({contract_ids:[...settleSelected],reimbursements:settleReimb,period_label:period})});
+      const id=r.id||r.settlement_id||(r.settlement&&r.settlement.id);
+      if(id)await api("/api/settlements/"+id+"/close",{method:"POST",body:JSON.stringify({})});
+      toast("Acerto fechado.");
+      settleSelected=new Set();settleReimb=[];settlePreview=null;
+      renderSettlements();
+    }catch(e){toast(e.message,false)}
+  });
+}
+async function loadSettlementHistory(){
+  const el=$("#settle-history");if(!el)return;
+  const r=await apiSoft("/api/settlements");
+  if(!r.ok){el.innerHTML=`<p class="muted">Não foi possível carregar o histórico (${esc(r.error)}).</p>`;return}
+  settleHist=Array.isArray(r.data)?r.data:(r.data.items||r.data.settlements||[]);
+  drawSettleHistory(true);
+}
+function drawSettleHistory(rebuild){
+  const box=$("#settle-hist-filters");if(!box)return;
+  if(rebuild||!box.dataset.built){
+    box.innerHTML=filterBarHTML(settleHistF,{prefix:"settleHistF",onDraw:"drawSettleHistory",
+      placeholder:"Buscar por período…",
+      statuses:[["aberto","Aberto"],["fechado","Fechado"]],counts:statusCounts(settleHist,s=>s.status||"—"),total:settleHist.length,
+      clients:false,dates:true,values:true});
+    box.dataset.built="1";
+  }
+  const get={date:s=>s.closed_at||s.created_at,value:s=>s.net,name:s=>s.period_label,status:s=>s.status,clientId:()=>"",hay:s=>[s.period_label].join(" ")};
+  const list=applySmartFilters(settleHist,settleHistF,get);
+  setFilterCount("settleHistF",list.length,settleHist.length);
+  const el=$("#settle-history");
+  el.innerHTML=list.length?`<div class="tbl" style="--cols:1.2fr 1fr .8fr .9fr .9fr .8fr">
+    <div class="thead"><div>Período</div><div>Data</div><div>Contratos</div><div class="num">Líquido</div><div class="num">Cada sócio</div><div>Status</div></div>
+    ${list.map(s=>`<div class="trow">
+      <div class="cell" data-l="Período"><b>${esc(s.period_label||"—")}</b></div>
+      <div class="cell" data-l="Data">${fmtDate(s.closed_at||s.created_at)}</div>
+      <div class="cell" data-l="Contratos">${(s.contract_ids||s.contracts||[]).length||s.contract_count||"—"}</div>
+      <div class="cell num" data-l="Líquido">${fmt(s.net??s.net_total)}</div>
+      <div class="cell num" data-l="Cada sócio">${fmt(num(s.daniel_share??(num(s.net??s.net_total)/2)))}</div>
+      <div class="cell" data-l="Status"><span class="badge ${s.status==="fechado"?"b-ok":"b-pending"}">${esc(s.status||"—")}</span></div>
+    </div>`).join("")}</div>`
+    :`<p class="muted">Nenhum acerto registrado ainda.</p>`;
+}
+
+/* ================= CONFIGURAÇÕES ================= */
+async function renderSettings(){
+  const v=$("#view");
+  await loadSettings();
+  const sugRaw=SETTINGS.tax_rate_suggestion;
+  const sug=sugRaw!==undefined&&sugRaw!==null&&sugRaw!==""?parseFloat(String(sugRaw).replace(",",".")):null;
+  const sugPct=sug!==null&&Number.isFinite(sug)?(sug>1?sug:sug*100):"";
+  v.innerHTML=`<div class="page-head"><h1>Configurações</h1></div>
+  <div class="card"><h3>Sugestão de alíquota — Simples Nacional</h3>
+    <p class="card-sub">Apenas uma <b>sugestão</b> para o campo “Imposto” de cada contrato. Não é aplicada automaticamente em lugar nenhum: o imposto de cada contrato é preenchido manualmente, em reais.</p>
+    <form id="tax-form"><label for="set-tax">Sugestão de alíquota (%)</label>
+    <input type="number" id="set-tax" min="0" max="100" step="0.01" value="${sugPct}" placeholder="Ex.: 6">
+    <p class="hint">Exemplo: com 6% e um contrato de R$ 50.000, a sugestão exibida no contrato é de R$ 3.000 — o usuário decide se usa ou altera o valor.</p>
+    <button class="btn btn-primary mt" type="submit">Salvar sugestão</button></form>
+  </div>
+  <div class="card"><h3>Troca de senha</h3>
+    <form id="pw-form">
+      <label for="pw-current">Senha atual</label><input type="password" id="pw-current" required autocomplete="current-password">
+      <label for="pw-new">Nova senha</label><input type="password" id="pw-new" required minlength="4" autocomplete="new-password">
+      <label for="pw-confirm">Confirmar nova senha</label><input type="password" id="pw-confirm" required autocomplete="new-password">
+      <button class="btn btn-primary mt" type="submit">Alterar senha</button>
+    </form>
+  </div>
+  <div class="card"><h3>Empresa</h3>
+    <p><b>Hyperview Marketing e Eventos</b></p>
+    <p class="muted">CNPJ 49.904.720/0001-70</p>
+    <p class="muted">Sócios: Daniel e Natan</p>
+    <p class="muted">E-mail: contato@hyperview.com.br · Tel: (21) 98729-6134</p>
+    <p class="muted">Locais: Rio de Janeiro · São Paulo · Caxias do Sul · Recife · Lisboa</p>
+    <p class="muted mt">Site: www.hyperview.com.br</p>
+  </div>`;
+  $("#tax-form").addEventListener("submit",async ev=>{
+    ev.preventDefault();
+    const pct=num($("#set-tax").value);
+    if(!(pct>=0&&pct<=100)){toast("Alíquota inválida (use 0 a 100%).",false);return}
+    try{
+      await api("/api/settings",{method:"PUT",body:JSON.stringify({key:"tax_rate_suggestion",value:String(pct)})});
+      SETTINGS.tax_rate_suggestion=String(pct);
+      toast("Sugestão de alíquota salva: "+pct.toLocaleString("pt-BR")+"%.");
+    }catch(e){toast(e.message,false)}
+  });
+  $("#pw-form").addEventListener("submit",async ev=>{
+    ev.preventDefault();
+    if($("#pw-new").value!==$("#pw-confirm").value){toast("A nova senha e a confirmação não conferem.",false);return}
+    const me=(ME&&(ME.user||ME.name)||pickedUser||"daniel").toLowerCase();
+    try{
+      /* A API não tem endpoint de verificação: validamos a senha atual
+         com um login e só então gravamos a nova (chave user_<nome>_password). */
+      const ok=await fetch("/api/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user:me,password:$("#pw-current").value})}).then(r=>r.ok);
+      if(!ok){toast("Senha atual incorreta.",false);return}
+      await api("/api/settings",{method:"PUT",body:JSON.stringify({key:"user_"+me+"_password",value:$("#pw-new").value})});
+      toast("Senha alterada. Faça login novamente na próxima vez.");
+      ev.target.reset();
+    }catch(e){toast(e.message,false)}
+  });
+}
+
+/* ================= BOOT ================= */
+if(TOKEN&&ME){enterApp()}else{showLogin()}
+</script>
+</body>
+</html>

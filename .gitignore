@@ -1,0 +1,12 @@
+# Segredos e artefatos gerados — NUNCA commitar.
+# (ver AGENTS.md §14)
+deploy/admin_token.txt
+deploy/worker.js
+deploy/__pycache__/
+deploy/_cancelled/
+data/
+RELATORIO.md
+webhooks/deploy/webhook_secret.txt
+*.muse-github-snapshot-sync.json
+*.muse-github-snapshot-sync.json.tmp-*
+__pycache__/
