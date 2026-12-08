@@ -71,7 +71,7 @@ deploy/
   upload_app.py            ← sobe app/index.html para o KV via POST /upload
   schema.sql               ← schema do D1 (tabelas do CRM)
   schema-corrections.md    ← notas de correções aplicadas ao schema
-  smoke_test.js            ← testes contra o Worker local (71 testes)
+  smoke_test.js            ← testes contra o Worker local (77 testes)
   worker.test.mjs          ← testes unitários do Worker
   d1_migrate_deleted_at.py ← exemplo de migração D1 via API (coluna deleted_at)
   update_asaas_webhook_events.py ← utilitário (descobriu que o Asaas não tem
@@ -100,7 +100,7 @@ webhooks/                  ← receptores de webhook (Workers separados)
    `app/index.html` ou `lib/*.js`.
 2. **Build:** `python3 deploy/build.py` — gera `deploy/worker.js` e barra
    se passar do teto (ver §12).
-3. **Teste:** `node deploy/smoke_test.js` — tem que dar **71/71 PASS**
+3. **Teste:** `node deploy/smoke_test.js` — tem que dar **96/96 PASS**
    antes de qualquer deploy. Se adicionar comportamento, adicione testes.
 4. **Deploy do Worker:** `python3 deploy/deploy_worker.py` (preserva os
    bindings e verifica no final).
@@ -108,7 +108,11 @@ webhooks/                  ← receptores de webhook (Workers separados)
    `python3 deploy/upload_app.py`.
 6. **Verifique ao vivo:** `GET /api/health` deve devolver `{"ok":true}` e
    a funcionalidade alterada deve ser testada no navegador ou via `curl`
-   com o token correto.
+   com o token correto. **Atenção ao cache:** o Worker serve o frontend
+   com `Cache-Control: public, max-age=300` — depois de um upload, o
+   navegador pode mostrar a versão antiga por até 5 minutos. Para
+   verificar um upload, faça hard refresh (Ctrl+Shift+R) ou abra com
+   `?v=<novo>` na URL.
 7. **Ordem importa:** Worker novo + frontend antigo = botão novo sem
    endpoint ou endpoint novo sem botão. Quando mudar os dois, publique os
    dois na mesma sessão (ver §12, "deploy só no chat principal").
@@ -121,6 +125,20 @@ webhooks/                  ← receptores de webhook (Workers separados)
   "Cadastrar novo cliente"), itens por diária (quantidade × diária × dias),
   desconto % sobre as diárias, deslocamento técnico global, produção,
   PDF de proposta (`GET /api/proposals/:id/pdf`, botão "Baixar PDF").
+  **Lista (redesign 08/12/2026, mobile-first):** densidade clean
+  corporate minimal (fonte menor, cabeçalho de coluna em maiúsculas,
+  linhas mais baixas); cabeçalho da página **fixo** ao rolar
+  (`.page-head-sticky`, abaixo do topbar); cada linha tem ações rápidas
+  em ícones (ver PDF, editar, arquivar) + botão "Abrir" no desktop, e
+  um menu "•••" no mobile que abre uma folha de ações (Abrir, Ver PDF,
+  Editar, Arquivar). **Modal do PDF** (`proposalPdfModal`): renderiza o
+  PDF num iframe grande, com Baixar PDF, WhatsApp (abre `wa.me` com o
+  texto da proposta pronto, usando o WhatsApp do cliente quando há, ou
+  sem número para escolher o contato), Copiar link (URL direta do PDF —
+  exige login no CRM para abrir, não é link público) e Enviar por
+  e-mail (formulário Para/Assunto/Mensagem + PDF anexo, via
+  `POST /api/proposals/:id/send-email` — ver §8 E-mail). Arquivar usa
+  `DELETE /api/proposals/:id` (muda o status para Arquivado).
 - **Contratos:** abas Todos / Pendentes / Assinados; editor pré-preenchido
   a partir da proposta com pré-visualização do PDF ao vivo; envio para
   assinatura (Autentique); PDF do contrato (`GET /api/contracts/:id/pdf`);
@@ -150,7 +168,16 @@ webhooks/                  ← receptores de webhook (Workers separados)
 - **Design:** mobile-first (barra inferior de navegação; sidebar a partir
   de 1024 px); paleta grafite/slate + verde-esmeralda e âmbar escuro
   (**sem azul-claro com texto branco**; contraste ≥ 4,5:1); temas claro e
-  escuro; listas com busca, filtros, ordenação e contadores.
+  escuro; listas com busca, filtros, ordenação e contadores. No desktop o
+  menu lateral é **fixo** (`position:fixed`, não some ao rolar) e
+  **recolhível** (botão ☰ no topbar ou "Recolher menu" no fim do menu;
+  vira trilho só de ícones, persiste em `localStorage hv_sb_collapsed`).
+  Densidade compacta no desktop (fonte base 14 px, linhas de lista mais
+  baixas, botões com sombra suave e elevação no hover). A área de
+  Contratos usa os componentes do ERP (Archivo, raio 18 px, abas em
+  pílula, KPIs clicáveis, linhas divide-y) **mas com as cores do tema
+  do CRM** — o ciano/azul-marinho do ERP foi removido em 08/12/2026
+  (todos os tokens `--erp-*` derivam das variáveis do tema).
 
 ## 6. Modelo de dados (D1 — `deploy/schema.sql`)
 
@@ -197,7 +224,7 @@ GET  /api/clients | POST /api/clients | GET/PUT/DELETE /api/clients/:id
 POST /api/clients/:id/sync-asaas
 GET  /api/cnpj/:cnpj
 GET  /api/proposals | POST /api/proposals | GET/PUT/DELETE /api/proposals/:id
-GET  /api/proposals/:id/pdf
+GET  /api/proposals/:id/pdf | POST /api/proposals/:id/send-email
 GET  /api/contracts | POST /api/contracts | GET/PUT/DELETE /api/contracts/:id
 GET  /api/contracts/:id/pdf | GET /api/contracts/:id/preview
 POST /api/contracts/:id/send-signature
@@ -259,6 +286,50 @@ POST /upload                            (frontend → KV; token de upload)
 - `GET /api/cnpj/:cnpj` consulta dados cadastrais para preencher o
   formulário de cliente automaticamente.
 
+### E-mail — Cloudflare Email Sending (envio da proposta com PDF anexo)
+
+- **Como funciona:** o Worker tem o endpoint
+  `POST /api/proposals/:id/send-email` (Bearer; corpo `{to, subject,
+  message}`) que gera o PDF da proposta e envia com anexo via binding
+  `send_email` de nome **`SEB`**, usando a API estruturada
+  (`SEB.send({from, to, subject, text, attachments})` — sem importar
+  `cloudflare:email`). Anexo em base64, limite de 25 MiB por mensagem
+  (o PDF da proposta tem ~425 KiB). Remetente: settings `email_from`,
+  ou `contato@hyperview.com.br`. Sem o binding, o endpoint responde
+  **503 claro** ("Envio de e-mail não configurado…") — nada é enviado
+  e a UI mostra o erro. O `fetch` do Worker copia `env.SEB` para
+  `globalThis.SEB` como os outros bindings.
+- **O que falta para funcionar de verdade (NÃO configurado na conta
+  até 08/12/2026 — não invente que está funcionando):**
+  1. **Workers Paid (US$ 5/mês):** envio a destinatários arbitrários
+     (clientes) exige o plano pago — 3.000 e-mails/mês incluídos, depois
+     US$ 0,35/1.000. No plano gratuito só dá para enviar a endereços
+     de destino verificados da própria conta (não serve para clientes).
+     Verificar o plano de Workers da conta antes de prometer o envio.
+  2. **Binding SEB no Worker:** adicionar o binding `send_email` de
+     nome `SEB` (painel Cloudflare: Worker → Settings → Variables →
+     Add binding → Email Sending; ou via API). O `deploy_worker.py`
+     preserva bindings existentes, então basta adicionar uma vez.
+  3. **Domínio remetente onboardado no Email Sending:** o remetente
+     (`contato@hyperview.com.br` por padrão) precisa ser de um domínio
+     onboardado — o Cloudflare cria registros DNS sob
+     `cf-bounce.<domínio>` (MX de bounce, SPF com
+     `include:_spf.mx.cloudflare.net`, DKIM em
+     `cf-bounce._domainkey.<domínio>`) e recomenda DMARC `p=reject`.
+     **Atenção:** `hyperview.com.br` NÃO estava entre as 4 zonas da
+     conta em 07/12/2026 (animexhologramas.com.br, dsieletro.com,
+     expert360.com.br, gestaoaprovada.com.br) — confirmar onde o
+     domínio está e onboarding/DNS antes de usar esse remetente; ou
+     trocar `settings.email_from` para um domínio já onboardado.
+  4. **Integração antiga do MailChannels acabou** — não use tutoriais
+     de MailChannels; o caminho atual é o Email Sending.
+- **WhatsApp (modal do PDF):** abre `wa.me` com o texto da proposta
+  pronto (código, cliente, evento, total 50/50, validade). O PDF **não**
+  vai como anexo por link — o usuário baixa o PDF e anexa na conversa,
+  ou usa "Copiar link" (exige login no CRM). Envio direto pelo
+  Evolution API (instâncias t4_SP/t4_Caxias) é opção futura, não
+  implementada — confirmar com o dono antes.
+
 ## 9. Webhooks e sincronização em tempo real
 
 ### Receptores (`webhooks/`)
@@ -314,13 +385,50 @@ no Asaas (D & E Camisaria Ltda e dois "TESTE CRM 2.0 - APAGAR").
   dono (permanece só no corpo). Blocos LOCADORA/LOCATÁRIA, cláusulas,
   tabela de parcelas, grade bancária, página de assinatura com resumo do
   contrato e testemunhas.
-- **PDF de proposta:** mesmo tema do contrato; conteúdo/seções do template
-  aprovado de orçamento (cabeçalho, Contratada/Cliente, tabela de período,
-  itens por diária com a conta dos dias, investimento com desconto % sobre
-  as diárias e parcelamento 50/50, deslocamento técnico global, formas de
-  pagamento, grade bancária, como funciona, condições gerais, aceite com
-  cidade/data preenchidos). **Não existe um segundo motor de layout fiel
-  ao HTML do template** — o Worker não tem tamanho para isso (ver §12).
+- **PDF de proposta — template aprovado em 08/12/2026 (dono, artefato
+  `template-proposta-crm-2`, 3 páginas):** pág. 1 com cabeçalho clean e
+  compacto, sem caixas (logo `hyperview` + `PROPOSTA COMERCIAL` com
+  código e data, régua fina, duas linhas com os dados fixos da empresa);
+  card do cliente (o único card, cinza, com razão social em destaque,
+  CNPJ e A/C — Contato; cresce na vertical conforme o conteúdo);
+  caixa SOBRE O PROJETO em largura total (Local e Período no rodapé);
+  tabela de itens (descrição, qtd., diária, subtotal = qtd. × diária ×
+  diárias) + resumo à direita (subtotal, deslocamento técnico global,
+  produção e desconto quando houver, VALOR TOTAL); caixa de pagamento
+  com o texto padrão fixo (50% de sinal + 50% até o dia anterior à
+  montagem; formas PIX, fatura ou cartão); observação das unifilas
+  (por conta do CONTRATANTE — a Hyperview NÃO fornece) e validade
+  (`valid_until`, ou dias a partir da emissão). Nas págs. 2+ só o
+  cabeçalho corrido: barra cinza `Hyperview Marketing e Eventos` +
+  código (nunca repetir "PROPOSTA COMERCIAL"). Pág. 2: anexo com a
+  IMAGEM oficial do desenho técnico do HyperTalk, buscada do KV em
+  tempo de requisição (`app/desenho-tecnico-hypertalk.jpg`, binding
+  `CRM_KV`, namespace `hyperview-crm-assets`) e embutida como XObject
+  JPEG (DCTDecode, sem re-encodar; dimensões pelo marcador SOF em
+  `hvJpegSize`). Pág. 3: lista única tabelada Item | Descrição com 11
+  itens (2 ventiladores, Ø 100 cm, 4 hastes com LEDs, projeção
+  179 × 80 cm, suporte 140 cm, base 60 × 60 cm, 6 unifilas em hexágono
+  ou 4 com parede, consumo 200W 127V/220V bivolt, tomada a no máximo
+  1 m, isolamento por conta do contratante) + caixa de observações.
+  **Sem grade bancária** na proposta (o contrato mantém a sua), sem
+  stablecoins, sem aceite, sem mapa de placeholders e sem texto
+  justificado (tudo à esquerda). Recuo superior de 18 mm
+  (`doc.topMargin = 51.02`; o contrato mantém 3 cm ABNT). **Fallback:**
+  se o KV não tiver a imagem, o anexo usa o desenho vetorial atual
+  (`hvDrawHypertalkFront`, com as cotas antigas 178/144/190 cm) —
+  nunca quebra nem deixa página vazia. **Mapeamento dos campos:**
+  código, emissão (`created_at`), cliente (razão social, CNPJ com
+  máscara, contato = `contact_person` da proposta ou contato do
+  cliente), descrição/local/datas do evento, diárias calculadas,
+  itens (`product`, `quantity`, `daily_rate`), deslocamento
+  (`travel_costs`, global, nunca detalhado), produção
+  (`production_costs`), desconto, total, sinal/restante (50/50),
+  limite do restante (`start_date` − 1 dia), validade
+  (`valid_until`). O anexo vai em **toda** proposta. **Limites do
+  escritor:** só Helvetica (sem Zen Dots/Inter); caracteres fora do
+  WinAnsi viram `?` — usar `-` (não `−`) e `~` (não `≈`). Upload da
+  imagem: `python3 deploy/upload_tech_image.py` (usa POST /upload do
+  Worker; a chave precisa começar com `app/`).
 - **Atenção — bug conhecido:** os totais de itens do PDF de contrato são
   quantidade × diária, sem multiplicar pelos dias do evento, enquanto os
   totais gravados incluem os dias. Em contratos de vários dias, as linhas
@@ -334,11 +442,12 @@ no Asaas (D & E Camisaria Ltda e dois "TESTE CRM 2.0 - APAGAR").
   argumento** (`--arguments-json`, um elemento argv; acima disso dá
   `E2BIG`). O `build.py` já economiza: descarta comentários de linha e a
   indentação no início da linha fora de strings/templates, e roda
-  `esbuild --minify-whitespace` quando disponível (identificadores
-  intactos). **Antes de adicionar código, confira o tamanho** — em
-  08/12/2026 o Worker estava em ~110 KiB. Se estourar, a saída é
-  remover código ou comprimir mais, nunca "dar um jeito" subindo em
-  pedaços pelo CLI.
+  `esbuild --minify` (desde 08/12/2026 — antes era só
+  `--minify-whitespace`; a troca foi validada com o smoke test 96/96 e
+  liberou ~21 KiB: 122.593 → 100.744 bytes). Em 08/12/2026 o Worker
+  estava em **100,5 KiB** (102.932 bytes) com o endpoint de e-mail —
+  folga de ~19 KiB até o gate. Se estourar, a saída é remover código
+  ou comprimir mais, nunca "dar um jeito" subindo em pedaços pelo CLI.
 - **O código vai dentro de um template literal (crases)** no snippet JS
   passado ao CLI — aspas e quebras de linha não precisam de escape dentro
   de crases, o que economiza ~6 KiB de argv. O builder escapa `\`, `` ` ``
@@ -375,10 +484,11 @@ no Asaas (D & E Camisaria Ltda e dois "TESTE CRM 2.0 - APAGAR").
 
 ## 12. Testes
 
-- `node deploy/smoke_test.js` — **71 testes, todos precisam passar**
+- `node deploy/smoke_test.js` — **96 testes, todos precisam passar**
   antes do deploy. Cobre rotas, PDFs, webhooks (incl. eventos de cliente),
-  reconciliação de exclusão/restauração, auth do endpoint admin e sync
-  manual. O `ALTER TABLE clients ADD COLUMN deleted_at` do teste é
+  reconciliação de exclusão/restauração, auth do endpoint admin, sync
+  manual, envio de e-mail da proposta (503 sem SEB, 400/404/401, anexo
+  PDF) e arquivamento de proposta. O `ALTER TABLE clients ADD COLUMN deleted_at` do teste é
   tolerante (roda mesmo se a coluna já existir).
 - `node deploy/worker.test.mjs` — testes unitários do Worker.
 - **Teste ao vivo depois do deploy:** crie uma proposta de teste, baixe
@@ -400,7 +510,11 @@ no Asaas (D & E Camisaria Ltda e dois "TESTE CRM 2.0 - APAGAR").
 - **Pagamento:** 50% do valor da proposta para reservar a data e o
   restante até o dia anterior à montagem do evento.
 - **Unifilas** (isolamento do projetor Hypertalk) são responsabilidade
-  do **locador** (Hyperview) — diga isso nas propostas e faturas.
+  do **contratante** (cliente) — a Hyperview NÃO fornece nem instala as
+  unifilas; diga isso nas propostas, contratos e faturas (correção do
+  dono em 08/12/2026, revogando a regra de 07/12/2026 que dizia o
+  contrário). Isolamento padrão: 6 unifilas em hexágono em área livre,
+  4 unifilas com parede no fundo.
 - **Bloco de assinatura de contrato:** sempre preencher data e cidade —
   data é a data da assinatura (hoje, quando o contrato é gerado), cidade
   é a cidade do cliente. Nunca deixar "______, ______ de
@@ -444,20 +558,47 @@ no Asaas (D & E Camisaria Ltda e dois "TESTE CRM 2.0 - APAGAR").
 ## 15. Estado atual e próximos passos (08/12/2026)
 
 **Pronto e verificado ao vivo:** todos os módulos do §5; PDFs de contrato
-e proposta; assinatura via Autentique (fluxo completo testado com
+e proposta (a proposta no template aprovado de 08/12/2026, ver §10,
+3 páginas, com a imagem oficial do desenho técnico no anexo — implementado
+e testado localmente em 08/12/2026: `smoke_test.js` 85/85, PDF da Greenew
+(PROP-2026-0201, R$ 32.040,00) conferido página a página nos dois
+caminhos do anexo — com a imagem do KV e com o desenho vetorial de
+fallback; **falta subir a imagem ao KV, publicar o Worker e subir o
+código ao GitHub**); assinatura via Autentique (fluxo completo testado com
 documento sandbox, contrato migrado para Assinados automaticamente);
 webhooks Asaas + Autentique repassando ao CRM em segundos; sync de
 clientes por reconciliação a cada 5 min (cron `sync-clientes-asaas`);
 sync manual; consulta de CNPJ; acerto entre sócios; faturas/NFS-e com a
 regra de 2027.
 
+**Pronto e testado localmente (08/12/2026, noite — ainda NÃO publicado):**
+redesign da lista de propostas (mobile-first, cabeçalho fixo, ações
+rápidas por linha, menu "•••" no mobile), modal do PDF com WhatsApp /
+copiar link / e-mail, e o endpoint `POST /api/proposals/:id/send-email`
+(Cloudflare Email Sending, binding SEB). Build **102.932 bytes
+(100,5 KiB)**, `smoke_test.js` **96/96 PASS**, sintaxe do frontend
+(7 blocos `<script>`) OK e validação do Worker construído servindo o
+frontend novo no KV (login, lista, PDF e e-mail com anexo conferidos).
+**Falta publicar o Worker + subir o frontend ao KV (chat principal) e
+subir tudo ao GitHub. E-mail real ainda NÃO funciona: faltam Workers
+Paid, o binding SEB e o domínio remetente onboardado (ver §8).**
+
 **Pendente / roadmap:**
 
+- Publicar o Worker com o template aprovado da proposta (§10) e com o
+  endpoint de e-mail + o frontend redesenhado, subir a imagem do
+  desenho técnico ao KV (`python3 deploy/upload_tech_image.py`) e subir
+  as mudanças ao GitHub — deploy e upload só rodam no chat principal
+  (ver §11). Worker em 100,5 KiB (gate 120 KiB) depois do
+  `--minify` total — folga de ~19 KiB.
 - Trocar as senhas iniciais `daniel`/`natan` (ver §14).
 - Domínio próprio `crm2.hyperview.com.br` (hoje é workers.dev).
 - Link público de proposta (o CRM 2.0 não tem rastreador público; os
   links do CRM antigo não se aplicam).
 - Verificação mobile da página de Contratos (~390 px; desktop verificado).
+  A lista de propostas foi redesenhada mobile-first em 08/12/2026
+  (menu "•••", cabeçalho fixo, modal de PDF adaptado), mas a
+  verificação visual num celular real também está pendente.
 - Verificação visual explícita do "Salvar e pré-visualizar PDF" do editor
   de contratos.
 - Corrigir o bug dos totais de itens do PDF de contrato (§10).

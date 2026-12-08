@@ -510,9 +510,18 @@ async function loadProposalBundle(id) {
   return { proposal: normProposal(p), client: cl, settings };
 }
 
+async function proposalPdfBytes(id) {
+  const { proposal, client, settings } = await loadProposalBundle(id);
+  let techImg = null;
+  try {
+    const buf = await globalThis.CRM_KV.get("app/desenho-tecnico-hypertalk.jpg", "arrayBuffer");
+    if (buf) techImg = new Uint8Array(buf);
+  } catch (e) { /* sem imagem no KV: o anexo usa o desenho vetorial */ }
+  return { proposal, client, settings, bytes: generateProposalPDF(proposal, client, settings, techImg) };
+}
+
 async function proposalPdf(req, params) {
-  const { proposal, client, settings } = await loadProposalBundle(params.id);
-  const bytes = generateProposalPDF(proposal, client, settings);
+  const { proposal, bytes } = await proposalPdfBytes(params.id);
   return new Response(bytes, {
     headers: {
       "Content-Type": "application/pdf",
@@ -520,6 +529,48 @@ async function proposalPdf(req, params) {
       "Cache-Control": "no-store",
     },
   });
+}
+
+/* Base64 de bytes (btoa só aceita string binária; fatia em blocos para
+ * não estourar a pilha com PDFs de centenas de KB). */
+function b64encode(bytes) {
+  let s = "";
+  for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+  return btoa(s);
+}
+function fmtBRL(v) { return "R$ " + (Number(v) || 0).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
+function fmtDateBR(d) { if (!d) return "—"; const x = new Date(String(d).slice(0, 10) + "T12:00:00"); return isNaN(x) ? String(d) : x.toLocaleDateString("pt-BR"); }
+function num(v) { const n = Number(v); return Number.isFinite(n) ? n : 0; }
+
+/* Envio da proposta por e-mail com o PDF anexo, via Cloudflare Email
+ * Sending (binding send_email "SEB", API estruturada — sem importar
+ * "cloudflare:email"). Exige na conta: Workers Paid (envio a
+ * destinatários arbitrários), binding SEB no Worker e domínio remetente
+ * onboardado no Email Sending (DNS cf-bounce). Sem o binding, 503 claro.
+ * Remetente: settings email_from, ou contato@hyperview.com.br. */
+async function sendProposalEmail(req, params) {
+  const b = await bodyJson(req);
+  const to = String(b.to || "").trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) throw new HttpErr(400, "Informe um e-mail válido para o destinatário");
+  const seb = globalThis.SEB;
+  if (!seb || typeof seb.send !== "function") throw new HttpErr(503, "Envio de e-mail não configurado — adicione o binding send_email (SEB) ao Worker e ative o Email Sending na conta Cloudflare");
+  const { proposal, client, settings, bytes } = await proposalPdfBytes(params.id);
+  const days = Math.max(1, Math.round((new Date((proposal.end_date || proposal.start_date) + "T12:00:00") - new Date((proposal.start_date || proposal.end_date) + "T12:00:00")) / 864e5) + 1 || 1);
+  const half = Math.round((num(proposal.total_value) / 2) * 100) / 100;
+  const from = (settings && settings.email_from) || "contato@hyperview.com.br";
+  const subject = String(b.subject || ("Proposta Comercial " + (proposal.code || "") + " — Hyperview Marketing e Eventos")).slice(0, 200);
+  const msg = String(b.message || "").trim();
+  const text = (msg ? msg + "\n\n" : "") + "Proposta Comercial " + (proposal.code || "") + " — Hyperview Marketing e Eventos\n"
+    + "Cliente: " + (proposal.client_name || (client && (client.nome_fantasia || client.razao_social)) || "—") + "\n"
+    + "Evento: " + (proposal.event_location || "—") + " — " + fmtDateBR(proposal.start_date) + " a " + fmtDateBR(proposal.end_date) + " (" + days + " diária(s))\n"
+    + "Total: " + fmtBRL(proposal.total_value) + " — 50% na reserva (" + fmtBRL(half) + ") + 50% até o dia anterior à montagem.\n"
+    + "Validade: " + fmtDateBR(proposal.valid_until) + "\n\nHyperview Marketing e Eventos — contato@hyperview.com.br — (21) 98729-6134";
+  const res = await seb.send({
+    from: { name: "Hyperview Marketing e Eventos", email: from },
+    to, subject, text,
+    attachments: [{ content: b64encode(bytes), filename: (proposal.code || "proposta") + ".pdf", type: "application/pdf", disposition: "attachment" }],
+  });
+  return { ok: true, message_id: (res && (res.messageId || res.message_id)) || null };
 }
 
 // ---------------------------------------------------------------- contracts
@@ -1423,6 +1474,7 @@ const ROUTES = [
   ["PUT", "/api/proposals/:id", true, updateProposal],
   ["DELETE", "/api/proposals/:id", true, deleteProposal],
   ["GET", "/api/proposals/:id/pdf", true, proposalPdf],
+  ["POST", "/api/proposals/:id/send-email", true, sendProposalEmail],
   ["GET", "/api/contracts", true, listContracts],
   ["POST", "/api/contracts", true, createContract],
   ["GET", "/api/contracts/:id", true, getContract],
@@ -1498,6 +1550,7 @@ export default {
     globalThis.ASAAS_API_KEY = env.ASAAS_API_KEY;
     globalThis.AUTENTIQUE_API_KEY = env.AUTENTIQUE_API_KEY;
     globalThis.WEBHOOK_SECRET = env.WEBHOOK_SECRET;
+    globalThis.SEB = env.SEB;
     return handle(request);
   },
 };

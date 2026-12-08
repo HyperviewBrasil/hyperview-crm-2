@@ -98,6 +98,22 @@ function check(name, cond, extra) {
   if (cond) { pass++; results.push("PASS  " + name); }
   else { fail++; results.push("FAIL  " + name + (extra ? " — " + extra : "")); }
 }
+
+/* Texto visível de um PDF: junta os literais (...) do stream, decodificando
+ * escapes octais — reconstrói o texto mesmo quando o parágrafo quebra de
+ * linha no meio de uma frase. */
+function pdfVisibleText(t) {
+  const parts = [];
+  const re = /\((?:\\.|[^()\\])*\)/g;
+  let m;
+  while ((m = re.exec(t)) !== null) {
+    let s = m[0].slice(1, -1);
+    s = s.replace(/\\([0-7]{1,3})/g, (_, o) => String.fromCharCode(parseInt(o, 8)));
+    s = s.replace(/\\([()\\])/g, "$1");
+    parts.push(s);
+  }
+  return parts.join(" ");
+}
 function eq(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
 
 (async () => {
@@ -125,18 +141,71 @@ function eq(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
   const p27 = await call("POST", "/api/proposals", { token, body: { client_id: clientId, start_date: "2027-01-10", end_date: "2027-01-11", items: [{ product: "HyperTalk", days: 2, daily_rate: 12900 }], total_value: 25800 } });
   check("propostas criadas", p26.status === 201 && p27.status === 201);
 
-  // --- PDF da proposta (template aprovado, 2 páginas)
+  // --- PDF da proposta (template aprovado em 08/12/2026, 3 páginas:
+  // --- cabeçalho clean, card do cliente, projeto, itens + resumo,
+  // --- pagamento 50/50, anexo com a imagem do desenho técnico do KV
+  // --- (ou o desenho vetorial quando o KV não tem a imagem))
   const pdfP = await call("GET", "/api/proposals/" + p26.json.id + "/pdf", { token });
   check("PDF proposta 200 + %PDF", pdfP.status === 200 && pdfP.text.indexOf("%PDF-1.4") === 0, pdfP.status + " " + pdfP.text.slice(0, 60));
   check("PDF proposta traz o código", pdfP.text.indexOf(p26.json.code) !== -1, p26.json.code);
-  check("PDF proposta traz PROPOSTA COMERCIAL", pdfP.text.indexOf("PROPOSTA COMERCIAL") !== -1);
+  check("PDF proposta traz cabeçalho clean (PROPOSTA COMERCIAL)", pdfP.text.indexOf("PROPOSTA COMERCIAL") !== -1);
+  check("PDF proposta traz card do cliente", pdfVisibleText(pdfP.text).indexOf("DADOS DO CONTRATANTE") !== -1);
   check("PDF proposta traz total R$ 25.800,00", pdfP.text.indexOf("25.800,00") !== -1);
   check("PDF proposta traz HyperTalk", pdfP.text.indexOf("HyperTalk") !== -1);
   check("PDF proposta traz 50% reserva R$ 12.900,00", pdfP.text.indexOf("12.900,00") !== -1);
+  check("PDF proposta traz texto padrão de pagamento", pdfVisibleText(pdfP.text).indexOf("sinal para reserva da data") !== -1);
+  check("PDF proposta traz cabeçalho corrido nas páginas seguintes", pdfVisibleText(pdfP.text).indexOf("Hyperview Marketing e Eventos") !== -1 && pdfVisibleText(pdfP.text).indexOf(p26.json.code) !== -1);
+  check("PDF proposta tem 3 páginas", /Página 3 de 3/.test(pdfVisibleText(pdfP.text)));
+  check("PDF proposta sem dados bancários", pdfP.text.indexOf("DADOS BANC") === -1 && pdfP.text.indexOf("6637857-1") === -1 && pdfP.text.indexOf("conta corrente") === -1);
+  check("PDF proposta sem stablecoins", pdfP.text.indexOf("stablecoin") === -1);
+  check("PDF proposta sem aceite", pdfP.text.indexOf("ACEITE") === -1 && pdfP.text.indexOf("aceite") === -1);
+  check("PDF proposta sem placeholders {{", pdfP.text.indexOf("{{") === -1);
+  check("PDF proposta traz especificações 200W e 179 cm", pdfP.text.indexOf("200W") !== -1 && pdfP.text.indexOf("179 cm") !== -1);
+  check("PDF proposta traz unifilas do contratante", pdfVisibleText(pdfP.text).indexOf("por conta do contratante") !== -1 && pdfP.text.indexOf("responsabilidade do locador") === -1);
+  check("PDF proposta sem imagem no KV usa o desenho vetorial", pdfP.text.indexOf("DESENHO") !== -1 && pdfP.text.indexOf("190 cm") !== -1 && pdfP.text.indexOf("/DCTDecode") === -1);
+  // --- anexo com a imagem oficial quando o KV tem o JPEG
+  const techJpg = fs.readFileSync(path.join(BASE, "..", "your_files", "template-proposta-crm-2", ".src", "media", "desenho-tecnico-hypertalk.jpg"));
+  kvStore.set("app/desenho-tecnico-hypertalk.jpg", techJpg);
+  const pdfImg = await call("GET", "/api/proposals/" + p26.json.id + "/pdf", { token });
+  check("PDF proposta com imagem no KV embute o JPEG", pdfImg.text.indexOf("/DCTDecode") !== -1 && pdfImg.text.indexOf("/Subtype /Image") !== -1);
+  check("PDF proposta com imagem tem 3 páginas", /Página 3 de 3/.test(pdfVisibleText(pdfImg.text)));
+  check("PDF proposta com imagem não usa o desenho vetorial", pdfImg.text.indexOf("190 cm") === -1);
+  kvStore.delete("app/desenho-tecnico-hypertalk.jpg");
   const pdfP404 = await call("GET", "/api/proposals/id-inexistente/pdf", { token });
   check("PDF proposta inexistente → 404", pdfP404.status === 404);
   const pdfPNoAuth = await call("GET", "/api/proposals/" + p26.json.id + "/pdf");
   check("PDF proposta sem token → 401", pdfPNoAuth.status === 401);
+
+  // --- envio da proposta por e-mail (POST /api/proposals/:id/send-email)
+  // Sem o binding SEB, o endpoint responde 503 claro (nada é enviado).
+  const sebMissing = await call("POST", "/api/proposals/" + p26.json.id + "/send-email", { token, body: { to: "cliente@teste.com" } });
+  check("send-email sem binding SEB → 503", sebMissing.status === 503 && /não configurado/i.test(sebMissing.text || ""), sebMissing.status + " " + sebMissing.text.slice(0, 120));
+  // Mock do binding send_email (API estruturada): registra a mensagem.
+  const sebSent = [];
+  testEnv.SEB = { send: async (m) => { sebSent.push(m); return { messageId: "test-msg-1" }; } };
+  const sebBad = await call("POST", "/api/proposals/" + p26.json.id + "/send-email", { token, body: { to: "nao-e-email" } });
+  check("send-email com e-mail inválido → 400", sebBad.status === 400, sebBad.status + "");
+  const seb404 = await call("POST", "/api/proposals/id-inexistente/send-email", { token, body: { to: "cliente@teste.com" } });
+  check("send-email proposta inexistente → 404", seb404.status === 404, seb404.status + "");
+  const sebNoAuth = await call("POST", "/api/proposals/" + p26.json.id + "/send-email", { body: { to: "cliente@teste.com" } });
+  check("send-email sem token → 401", sebNoAuth.status === 401, sebNoAuth.status + "");
+  const sebOk = await call("POST", "/api/proposals/" + p26.json.id + "/send-email", { token, body: { to: "cliente@teste.com", subject: "Proposta Teste", message: "Segue a proposta." } });
+  check("send-email com SEB → 200 + message_id", sebOk.status === 200 && sebOk.json && sebOk.json.message_id === "test-msg-1", sebOk.status + " " + sebOk.text.slice(0, 160));
+  const sent = sebSent[0] || {};
+  check("send-email usa o destinatário e o assunto", sent.to === "cliente@teste.com" && typeof sent.subject === "string" && sent.subject.indexOf("Proposta Teste") !== -1, JSON.stringify(sent.subject));
+  const att = (sent.attachments || [])[0] || {};
+  const attPdf = att.content ? Buffer.from(att.content, "base64") : Buffer.alloc(0);
+  check("send-email anexa o PDF da proposta", att.filename && att.filename.endsWith(".pdf") && att.type === "application/pdf" && attPdf.slice(0, 4).toString() === "%PDF", att.filename + " / " + attPdf.length + " bytes");
+  check("send-email inclui o resumo 50/50 no corpo", typeof sent.text === "string" && sent.text.indexOf("50%") !== -1 && sent.text.indexOf("25.800,00") !== -1, (sent.text || "").slice(0, 120));
+  testEnv.SEB = undefined;
+
+  // --- arquivar proposta (DELETE → status Arquivado, já existia no Worker)
+  const pArc = await call("POST", "/api/proposals", { token, body: { client_id: clientId, start_date: "2027-02-01", end_date: "2027-02-01", items: [{ product: "HyperBox", days: 1, daily_rate: 4500 }], total_value: 4500 } });
+  check("proposta para arquivar criada", pArc.status === 201, pArc.status + "");
+  const delArc = await call("DELETE", "/api/proposals/" + pArc.json.id, { token });
+  check("DELETE proposta → Arquivado", delArc.status === 200 && delArc.json && delArc.json.status === "Arquivado", delArc.status + " " + delArc.text.slice(0, 120));
+  const getArc = await call("GET", "/api/proposals/" + pArc.json.id, { token });
+  check("proposta arquivada lê status Arquivado", getArc.status === 200 && getArc.json && getArc.json.status === "Arquivado", getArc.status + "");
 
   const c1 = await call("POST", "/api/contracts", { token, body: { client_id: clientId, proposal_id: p26.json.id, contract_value: 25800, tax_value: 900, status: "Concluído", items: [{ product: "HyperTalk", days: 2, daily_rate: 12900 }] } });
   const c2 = await call("POST", "/api/contracts", { token, body: { client_id: clientId, proposal_id: p27.json.id, contract_value: 25800, tax_value: 600, status: "Concluído", items: [{ product: "HyperTalk", days: 2, daily_rate: 12900 }] } });

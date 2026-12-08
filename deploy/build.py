@@ -183,23 +183,26 @@ def load_module(fname, stub):
 
 
 def minify_whitespace(src):
-    """Minifica só o espaço em branco com esbuild (identificadores intactos).
+    """Minifica com esbuild --minify (espaço + identificadores + sintaxe).
 
     O Worker cresceu com o PDF da proposta (lib/pdf.js) e passou de 120 KiB
     mesmo após a remoção de comentários — o teto real é o argv de 128 KiB do
-    CLI Cloudflare no deploy. esbuild --minify-whitespace tira indentação,
-    quebras de linha e espaços desnecessários sem renomear nada (o smoke test
-    e qualquer referência por nome continuam valendo): ~127 KiB -> ~107 KiB
-    medido em 08/12/2026. Se o esbuild não estiver disponível (sem rede e
-    sem cache do npx), devolve o fonte original e o build segue com o aviso —
-    o gate de tamanho abaixo barra o deploy se estourar.
+    CLI Cloudflare no deploy. Antes usávamos só --minify-whitespace
+    (identificadores intactos): ~127 KiB -> ~107 KiB em 08/12/2026. Em
+    08/12/2026 o --minify completo foi validado: 122.593 -> 100.744 bytes
+    (~21 KiB a menos) com o smoke test 85/85 PASS — não há acesso dinâmico
+    por nome no código (sem eval/Function, sem dispatch por string; os
+    bindings chegam por globalThis.X e o export default é preservado).
+    Se o esbuild não estiver disponível (sem rede e sem cache do npx),
+    devolve o fonte original e o build segue com o aviso — o gate de
+    tamanho abaixo barra o deploy se estourar.
     """
     tmp_in = os.path.join(DEPLOY, "worker.stripped.js")
     tmp_out = os.path.join(DEPLOY, "worker.min.js")
     try:
         with open(tmp_in, "w", encoding="utf-8") as fh:
             fh.write(src)
-        r = subprocess.run(["npx", "-y", "esbuild", "--minify-whitespace",
+        r = subprocess.run(["npx", "-y", "esbuild", "--minify",
                             tmp_in, "--outfile=" + tmp_out],
                            capture_output=True, text=True, timeout=120)
         if r.returncode != 0:
@@ -243,7 +246,7 @@ def main():
     out = minify_whitespace(out)
     min_saved = before_min - len(out.encode("utf-8"))
     if min_saved:
-        print(f"  esbuild --minify-whitespace: {min_saved} bytes")
+        print(f"  esbuild --minify: {min_saved} bytes")
 
     out_path = os.path.join(DEPLOY, "worker.js")
     with open(out_path, "w", encoding="utf-8") as fh:
