@@ -471,12 +471,13 @@ async function createProposal(req) {
   const id = crypto.randomUUID();
   const code = await nextCode("proposals", "PROP");
   const total = b.total_value !== undefined && b.total_value !== null ? Number(b.total_value) : totalsFromBody(b);
+  await ensurePublicTokenCol();
   await qRun(
-    "INSERT INTO proposals (id, code, client_id, items, travel_costs, production_costs, discount, total_value, status, start_date, end_date, event_location, event_description, valid_until, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+    "INSERT INTO proposals (id, code, client_id, items, travel_costs, production_costs, discount, total_value, status, start_date, end_date, event_location, event_description, valid_until, public_token, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
     id, code, b.client_id || null, JSON.stringify(Array.isArray(b.items) ? b.items : parseMaybe(b.items) || []),
     Number(b.travel_costs) || 0, Number(b.production_costs) || 0, Number(b.discount) || 0, total,
     b.status || "Enviado", b.start_date || null, b.end_date || null, b.event_location || null,
-    b.event_description || null, b.valid_until || null, nowIso()
+    b.event_description || null, b.valid_until || null, newPublicToken(), nowIso()
   );
   return j(normProposal(await qOne("SELECT * FROM proposals WHERE id = ?", id)), 201);
 }
@@ -571,6 +572,151 @@ async function sendProposalEmail(req, params) {
     attachments: [{ content: b64encode(bytes), filename: (proposal.code || "proposta") + ".pdf", type: "application/pdf", disposition: "attachment" }],
   });
   return { ok: true, message_id: (res && (res.messageId || res.message_id)) || null };
+}
+
+/* ------------------------- link público da proposta -------------------------
+ * Token aleatório por proposta (coluna proposals.public_token; a coluna
+ * entra no schema.sql e, para o banco já existente, o Worker faz a
+ * migração preguiçosa: ALTER tolerante a "duplicate column", uma vez por
+ * isolado). Rotas públicas GET /p/:token (página) e GET /p/:token/pdf
+ * (PDF) — sem auth; token desconhecido ou proposta Arquivada → 404.
+ * Este é o ÚNICO link compartilhável da proposta: a rota autenticada
+ * /api/proposals/:id/pdf exige header Authorization Bearer, que o
+ * navegador não envia ao abrir um link. */
+function newPublicToken() {
+  var b = new Uint8Array(16);
+  crypto.getRandomValues(b);
+  var s = "";
+  for (var i = 0; i < b.length; i++) s += b[i].toString(16).padStart(2, "0");
+  return s;
+}
+
+let publicTokenColOk = false;
+async function ensurePublicTokenCol() {
+  if (publicTokenColOk) return;
+  try { await qRun("ALTER TABLE proposals ADD COLUMN public_token TEXT"); } catch (e) { /* coluna já existe */ }
+  publicTokenColOk = true;
+}
+
+async function ensureProposalToken(p) {
+  await ensurePublicTokenCol();
+  if (p && !p.public_token) {
+    var t = newPublicToken();
+    await qRun("UPDATE proposals SET public_token = ? WHERE id = ? AND (public_token IS NULL OR public_token = '')", t, p.id);
+    var fresh = await qOne("SELECT public_token FROM proposals WHERE id = ?", p.id);
+    p.public_token = (fresh && fresh.public_token) || t;
+  }
+  return p;
+}
+
+function escHtml(s) {
+  return String(s === undefined || s === null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+async function loadPublicProposal(token) {
+  await ensurePublicTokenCol();
+  var p = await qOne("SELECT * FROM proposals WHERE public_token = ?", token);
+  if (!p || p.status === "Arquivado") throw new HttpErr(404, "Proposta não encontrada");
+  var cl = p.client_id ? await qOne("SELECT * FROM clients WHERE id = ?", p.client_id) : null;
+  var settings = await getAllSettings();
+  return { proposal: normProposal(p), client: cl, settings: settings };
+}
+
+async function publicProposalPage(req, params, url) {
+  var b = await loadPublicProposal(params.token);
+  var m = hvBuildProposalModel(b.proposal, b.client, b.settings);
+  var p = b.proposal;
+  var rows = "";
+  for (var i = 0; i < m.items.length; i++) {
+    var it = m.items[i];
+    rows += "<tr><td>" + escHtml(it.product) + "</td><td class=\"c\">" + it.quantity + "</td><td class=\"r\">" + fmtBRL(it.daily_rate) + "</td><td class=\"r\">" + fmtBRL(it.total) + "</td></tr>";
+  }
+  if (!m.items.length) rows = "<tr><td colspan=\"4\" class=\"muted\">Sem itens.</td></tr>";
+  var summary = "<div class=\"row\"><span>Subtotal das diárias</span><b>" + fmtBRL(m.dailySubtotal) + "</b></div>";
+  if (num(m.displacement) > 0) summary += "<div class=\"row\"><span>Deslocamento técnico</span><b>" + fmtBRL(m.displacement) + "</b></div>";
+  if (num(m.production) > 0) summary += "<div class=\"row\"><span>Produção</span><b>" + fmtBRL(m.production) + "</b></div>";
+  if (num(m.discount) > 0) summary += "<div class=\"row\"><span>Desconto</span><b>− " + fmtBRL(m.discount) + "</b></div>";
+  summary += "<div class=\"row total\"><span>Valor total</span><b>" + fmtBRL(m.total) + "</b></div>";
+  summary += "<div class=\"split\"><div>50% na reserva<br><b>" + fmtBRL(m.parcel1) + "</b></div><div>50% até o dia anterior à montagem" + (m.secondDue ? " (" + hvFmtDate(m.secondDue) + ")" : "") + "<br><b>" + fmtBRL(m.parcel2) + "</b></div></div>";
+  var html = "<!DOCTYPE html><html lang=\"pt-BR\"><head><meta charset=\"utf-8\">"
+    + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+    + "<title>Proposta " + escHtml(m.propCode) + " — Hyperview</title>"
+    + "<style>body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#1f2937;background:#f3f4f6}"
+    + ".wrap{max-width:720px;margin:0 auto;padding:20px 16px 48px;background:#fff;min-height:100vh}"
+    + "header{border-bottom:2px solid #17233f;padding-bottom:12px;margin-bottom:16px}"
+    + ".logo{font-size:26px;font-weight:800;color:#17233f;letter-spacing:-.5px}"
+    + ".logo small{display:block;font-size:10px;letter-spacing:3px;color:#6b7280;font-weight:700}"
+    + "h1{font-size:17px;margin:14px 0 2px;color:#17233f}"
+    + ".meta{color:#6b7280;font-size:13px}"
+    + "h2{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#6b7280;margin:22px 0 8px}"
+    + ".card{background:#f3f4f6;border-radius:10px;padding:14px 16px}"
+    + ".card .name{font-weight:700;font-size:16px}"
+    + ".card .line{font-size:13px;color:#4b5563;margin-top:4px}"
+    + "p{font-size:14px;line-height:1.55;margin:6px 0}"
+    + ".tblwrap{overflow-x:auto}"
+    + "table{width:100%;border-collapse:collapse;font-size:13px}"
+    + "th{text-align:left;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#6b7280;border-bottom:1px solid #d1d5db;padding:6px 4px}"
+    + "td{border-bottom:1px solid #e5e7eb;padding:8px 4px}"
+    + ".c{text-align:center}.r{text-align:right}.muted{color:#6b7280}"
+    + ".row{display:flex;justify-content:space-between;font-size:14px;padding:6px 0;border-bottom:1px solid #e5e7eb}"
+    + ".row.total{font-size:16px;font-weight:800;color:#17233f;border-bottom:none;padding-top:10px}"
+    + ".split{display:flex;gap:12px;margin-top:14px}"
+    + ".split div{flex:1;background:#eff6ff;border-radius:8px;padding:10px 12px;font-size:13px;color:#1e3a5f}"
+    + ".btn{display:inline-block;margin-top:22px;background:#17233f;color:#fff;text-decoration:none;font-weight:700;font-size:15px;padding:12px 22px;border-radius:8px}"
+    + "footer{margin-top:32px;border-top:1px solid #e5e7eb;padding-top:12px;font-size:12px;color:#6b7280;text-align:center}"
+    + "</style></head><body><div class=\"wrap\">"
+    + "<header><div class=\"logo\">hyperview<small>MARKETING E EVENTOS</small></div>"
+    + "<h1>Proposta Comercial " + escHtml(m.propCode) + "</h1>"
+    + "<div class=\"meta\">Emitida em " + hvFmtDate(m.emission) + " · Validade: " + escHtml(m.validUntil || "—") + "</div></header>"
+    + "<h2>Cliente</h2><div class=\"card\"><div class=\"name\">" + escHtml(m.client.name) + "</div>"
+    + "<div class=\"line\">" + escHtml(m.client.docLabel ? m.client.docLabel + ": " + m.client.doc : m.client.doc) + "</div>"
+    + "<div class=\"line\">A/C — Contato: " + escHtml(m.contactPerson) + "</div></div>"
+    + "<h2>Sobre o projeto</h2>"
+    + (m.eventDesc ? "<p>" + escHtml(m.eventDesc) + "</p>" : "")
+    + "<p><b>Local:</b> " + escHtml(m.venue) + "</p>"
+    + "<p><b>Período:</b> " + fmtDateBR(p.start_date) + " a " + fmtDateBR(p.end_date) + " (" + m.days + " diária(s))</p>"
+    + "<h2>Itens</h2><div class=\"tblwrap\"><table><thead><tr><th>Produto</th><th class=\"c\">Qtd</th><th class=\"r\">Diária</th><th class=\"r\">Subtotal</th></tr></thead><tbody>" + rows + "</tbody></table></div>"
+    + "<h2>Resumo</h2>" + summary
+    + "<h2>Pagamento</h2><p>50% do valor total a título de sinal para reserva da data, e os 50% restantes até o dia anterior à montagem do evento.</p>"
+    + "<p class=\"muted\">O isolamento do projetor (unifilas) é por conta do contratante — a Hyperview não fornece nem instala as unifilas.</p>"
+    + "<a class=\"btn\" href=\"" + url.origin + "/p/" + escHtml(params.token) + "/pdf\">Baixar PDF da proposta</a>"
+    + "<footer>Hyperview Marketing e Eventos · CNPJ 49.904.720/0001-70<br>contato@hyperview.com.br · (21) 98729-6134 · www.hyperview.com.br</footer>"
+    + "</div></body></html>";
+  return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+}
+
+async function publicProposalPdf(req, params) {
+  var b = await loadPublicProposal(params.token);
+  var out = await proposalPdfBytes(b.proposal.id);
+  return new Response(out.bytes, {
+    headers: {
+      "Content-Type": "application/pdf",
+      "Content-Disposition": 'inline; filename="' + (b.proposal.code || "proposta") + '.pdf"',
+      "Cache-Control": "no-store",
+    },
+  });
+}
+
+function publicLinkUrls(url, token) {
+  return { url: url.origin + "/p/" + token, pdf_url: url.origin + "/p/" + token + "/pdf" };
+}
+
+async function getPublicLink(req, params, url) {
+  var p = await qOne("SELECT * FROM proposals WHERE id = ?", params.id);
+  if (!p) throw new HttpErr(404, "Proposta não encontrada");
+  p = await ensureProposalToken(p);
+  return publicLinkUrls(url, p.public_token);
+}
+
+async function regeneratePublicLink(req, params, url) {
+  var p = await qOne("SELECT * FROM proposals WHERE id = ?", params.id);
+  if (!p) throw new HttpErr(404, "Proposta não encontrada");
+  await ensurePublicTokenCol();
+  var t = newPublicToken();
+  await qRun("UPDATE proposals SET public_token = ? WHERE id = ?", t, params.id);
+  return publicLinkUrls(url, t);
 }
 
 // ---------------------------------------------------------------- contracts
@@ -1475,6 +1621,8 @@ const ROUTES = [
   ["DELETE", "/api/proposals/:id", true, deleteProposal],
   ["GET", "/api/proposals/:id/pdf", true, proposalPdf],
   ["POST", "/api/proposals/:id/send-email", true, sendProposalEmail],
+  ["GET", "/api/proposals/:id/public-link", true, getPublicLink],
+  ["POST", "/api/proposals/:id/public-link/regenerate", true, regeneratePublicLink],
   ["GET", "/api/contracts", true, listContracts],
   ["POST", "/api/contracts", true, createContract],
   ["GET", "/api/contracts/:id", true, getContract],
@@ -1521,6 +1669,15 @@ async function handle(request) {
     return new Response(null, { status: 204, headers: corsHeaders(request, url) });
   }
   try {
+    if (path.startsWith("/p/")) {
+      if (request.method === "GET") {
+        var mPdf = match(path, "/p/:token/pdf");
+        if (mPdf) return withCors(await publicProposalPdf(request, mPdf), request, url);
+        var mPage = match(path, "/p/:token");
+        if (mPage) return withCors(await publicProposalPage(request, mPage, url), request, url);
+      }
+      return withCors(j({ error: "Proposta não encontrada" }, 404), request, url);
+    }
     if (path.startsWith("/api/") || path.startsWith("/admin/") || path === "/upload") {
       for (const [method, pattern, needAuth, fn] of ROUTES) {
         if (method !== request.method) continue;

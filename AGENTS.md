@@ -12,7 +12,9 @@ HyperTalk, HyperHost, HyperBox, HyperBag/Mochila, Painel holográfico),
 reconstruído do zero na **Cloudflare** (Workers + D1 + KV), sem migrar dados
 do CRM antigo.
 
-- **URL ao vivo:** https://hyperview-crm.hyperviewbrasil.workers.dev/
+- **URL ao vivo:** https://hyperview-crm.hyperviewbrasil.workers.dev/ —
+  também em **https://crm.expert360.com.br/** (domínio próprio, verificado
+  08/12/2026: responde pelo Worker).
 - **Conta Cloudflare:** `hyperview` (hyperviewbrasil@gmail.com),
   account id `5b78000e3fe10955fc11f191528ad19f`.
 - **Worker:** `hyperview-crm` · **D1:** `hyperview-crm`
@@ -100,7 +102,7 @@ webhooks/                  ← receptores de webhook (Workers separados)
    `app/index.html` ou `lib/*.js`.
 2. **Build:** `python3 deploy/build.py` — gera `deploy/worker.js` e barra
    se passar do teto (ver §12).
-3. **Teste:** `node deploy/smoke_test.js` — tem que dar **96/96 PASS**
+3. **Teste:** `node deploy/smoke_test.js` — tem que dar **118/118 PASS**
    antes de qualquer deploy. Se adicionar comportamento, adicione testes.
 4. **Deploy do Worker:** `python3 deploy/deploy_worker.py` (preserva os
    bindings e verifica no final).
@@ -133,12 +135,28 @@ webhooks/                  ← receptores de webhook (Workers separados)
   um menu "•••" no mobile que abre uma folha de ações (Abrir, Ver PDF,
   Editar, Arquivar). **Modal do PDF** (`proposalPdfModal`): renderiza o
   PDF num iframe grande, com Baixar PDF, WhatsApp (abre `wa.me` com o
-  texto da proposta pronto, usando o WhatsApp do cliente quando há, ou
-  sem número para escolher o contato), Copiar link (URL direta do PDF —
-  exige login no CRM para abrir, não é link público) e Enviar por
+  texto da proposta pronto + o **link público** da proposta, usando o
+  WhatsApp do cliente quando há, ou sem número para escolher o contato),
+  **Copiar link público** (copia a URL da página pública `/p/:token` —
+  abre sem login; é o ÚNICO link compartilhável) e Enviar por
   e-mail (formulário Para/Assunto/Mensagem + PDF anexo, via
   `POST /api/proposals/:id/send-email` — ver §8 E-mail). Arquivar usa
   `DELETE /api/proposals/:id` (muda o status para Arquivado).
+  **Link público (`GET /p/:token` e `GET /p/:token/pdf`, sem auth):**
+  token aleatório de 32 hex por proposta (`proposals.public_token`,
+  gerado na criação e por backfill ao pedir o link; coluna no
+  `schema.sql` + migração preguiçosa no Worker — ALTER tolerante a
+  "duplicate column", uma vez por isolado). A página pública é
+  mobile-first (marca Hyperview, código, cliente, evento, itens, total,
+  pagamento 50/50, validade, botão "Baixar PDF", sem dados bancários e
+  sem detalhar custos de viagem); o PDF é o mesmo gerador do template
+  aprovado (3 páginas). Token desconhecido ou proposta Arquivada → 404.
+  Rotas autenticadas: `GET /api/proposals/:id/public-link` devolve
+  `{url, pdf_url}` (gera o token se faltar) e
+  `POST /api/proposals/:id/public-link/regenerate` gera um token novo
+  (invalida o link antigo). **Atenção:** a rota autenticada
+  `/api/proposals/:id/pdf` exige header `Authorization: Bearer` e NUNCA
+  abre por navegação direta — não compartilhe essa URL.
 - **Contratos:** abas Todos / Pendentes / Assinados; editor pré-preenchido
   a partir da proposta com pré-visualização do PDF ao vivo; envio para
   assinatura (Autentique); PDF do contrato (`GET /api/contracts/:id/pdf`);
@@ -197,7 +215,8 @@ Pontos que um agente precisa saber:
 - `proposals`: numeração `PROP-2026-NNNN` (max+1); `status`
   (Rascunho/Enviado/Aprovado/Arquivado); itens com diária, quantidade e
   dias; `discount_percent` sobre as diárias; `deslocamento_tecnico`
-  (valor global — ver §13); `production_cost`; `tax_rate`.
+  (valor global — ver §13); `production_cost`; `tax_rate`;
+  `public_token TEXT` (token do link público, 32 hex, único — ver §5).
 - `contracts`: numeração `CONT-2026-NNNN` (max+1, **nunca** COUNT —
   COUNT repete códigos após exclusões); `signature_state` (JSON com o
   estado por signatário, vindo do webhook da Autentique); `signed_at`;
@@ -225,6 +244,8 @@ POST /api/clients/:id/sync-asaas
 GET  /api/cnpj/:cnpj
 GET  /api/proposals | POST /api/proposals | GET/PUT/DELETE /api/proposals/:id
 GET  /api/proposals/:id/pdf | POST /api/proposals/:id/send-email
+GET  /api/proposals/:id/public-link | POST /api/proposals/:id/public-link/regenerate
+GET  /p/:token (página pública da proposta, sem auth) | GET /p/:token/pdf (PDF público, sem auth)
 GET  /api/contracts | POST /api/contracts | GET/PUT/DELETE /api/contracts/:id
 GET  /api/contracts/:id/pdf | GET /api/contracts/:id/preview
 POST /api/contracts/:id/send-signature
@@ -324,9 +345,10 @@ POST /upload                            (frontend → KV; token de upload)
   4. **Integração antiga do MailChannels acabou** — não use tutoriais
      de MailChannels; o caminho atual é o Email Sending.
 - **WhatsApp (modal do PDF):** abre `wa.me` com o texto da proposta
-  pronto (código, cliente, evento, total 50/50, validade). O PDF **não**
+  pronto + o **link público** (`/p/:token`, abre sem login) — o cliente
+  abre a proposta e baixa o PDF por lá. O PDF **não**
   vai como anexo por link — o usuário baixa o PDF e anexa na conversa,
-  ou usa "Copiar link" (exige login no CRM). Envio direto pelo
+  ou usa "Copiar link público". Envio direto pelo
   Evolution API (instâncias t4_SP/t4_Caxias) é opção futura, não
   implementada — confirmar com o dono antes.
 
@@ -445,8 +467,8 @@ no Asaas (D & E Camisaria Ltda e dois "TESTE CRM 2.0 - APAGAR").
   `esbuild --minify` (desde 08/12/2026 — antes era só
   `--minify-whitespace`; a troca foi validada com o smoke test 96/96 e
   liberou ~21 KiB: 122.593 → 100.744 bytes). Em 08/12/2026 o Worker
-  estava em **100,5 KiB** (102.932 bytes) com o endpoint de e-mail —
-  folga de ~19 KiB até o gate. Se estourar, a saída é remover código
+  estava em **107,2 KiB** (109.733 bytes) com o endpoint de e-mail e o
+  link público — folga de ~13 KiB até o gate. Se estourar, a saída é remover código
   ou comprimir mais, nunca "dar um jeito" subindo em pedaços pelo CLI.
 - **O código vai dentro de um template literal (crases)** no snippet JS
   passado ao CLI — aspas e quebras de linha não precisam de escape dentro
@@ -484,11 +506,13 @@ no Asaas (D & E Camisaria Ltda e dois "TESTE CRM 2.0 - APAGAR").
 
 ## 12. Testes
 
-- `node deploy/smoke_test.js` — **96 testes, todos precisam passar**
+- `node deploy/smoke_test.js` — **118 testes, todos precisam passar**
   antes do deploy. Cobre rotas, PDFs, webhooks (incl. eventos de cliente),
   reconciliação de exclusão/restauração, auth do endpoint admin, sync
   manual, envio de e-mail da proposta (503 sem SEB, 400/404/401, anexo
-  PDF) e arquivamento de proposta. O `ALTER TABLE clients ADD COLUMN deleted_at` do teste é
+  PDF), arquivamento de proposta e **link público** (página e PDF sem
+  auth, token inválido → 404, arquivada → 404, regenerate invalida o
+  token antigo, backfill de proposta sem token). O `ALTER TABLE clients ADD COLUMN deleted_at` do teste é
   tolerante (roda mesmo se a coluna já existir).
 - `node deploy/worker.test.mjs` — testes unitários do Worker.
 - **Teste ao vivo depois do deploy:** crie uma proposta de teste, baixe
@@ -574,27 +598,38 @@ regra de 2027.
 **Pronto e testado localmente (08/12/2026, noite — ainda NÃO publicado):**
 redesign da lista de propostas (mobile-first, cabeçalho fixo, ações
 rápidas por linha, menu "•••" no mobile), modal do PDF com WhatsApp /
-copiar link / e-mail, e o endpoint `POST /api/proposals/:id/send-email`
-(Cloudflare Email Sending, binding SEB). Build **102.932 bytes
-(100,5 KiB)**, `smoke_test.js` **96/96 PASS**, sintaxe do frontend
-(7 blocos `<script>`) OK e validação do Worker construído servindo o
-frontend novo no KV (login, lista, PDF e e-mail com anexo conferidos).
-**Falta publicar o Worker + subir o frontend ao KV (chat principal) e
-subir tudo ao GitHub. E-mail real ainda NÃO funciona: faltam Workers
-Paid, o binding SEB e o domínio remetente onboardado (ver §8).**
+copiar link público / e-mail, o endpoint
+`POST /api/proposals/:id/send-email` (Cloudflare Email Sending, binding
+SEB) e o **link público da proposta** (`GET /p/:token` e
+`GET /p/:token/pdf`, sem auth; token de 32 hex em
+`proposals.public_token` com migração preguiçosa no Worker; WhatsApp
+passa a incluir o link público). Build **109.733 bytes (107,2 KiB)**,
+`smoke_test.js` **118/118 PASS** (+22 testes do link público), sintaxe do
+frontend (7 blocos `<script>`) OK e validação ponta a ponta do Worker
+construído servindo o frontend novo no KV (17/17 — login, criação de
+proposta num banco SEM a coluna `public_token`, página e PDF públicos
+sem auth, 401 da rota autenticada). **Falta publicar o Worker + subir o
+frontend ao KV (chat principal) e subir tudo ao GitHub. E-mail real
+ainda NÃO funciona: faltam Workers Paid, o binding SEB e o domínio
+remetente onboardado (ver §8).**
 
 **Pendente / roadmap:**
 
-- Publicar o Worker com o template aprovado da proposta (§10) e com o
-  endpoint de e-mail + o frontend redesenhado, subir a imagem do
-  desenho técnico ao KV (`python3 deploy/upload_tech_image.py`) e subir
-  as mudanças ao GitHub — deploy e upload só rodam no chat principal
-  (ver §11). Worker em 100,5 KiB (gate 120 KiB) depois do
-  `--minify` total — folga de ~19 KiB.
+- Publicar o Worker com o template aprovado da proposta (§10), o
+  endpoint de e-mail, o link público e o frontend redesenhado, subir a
+  imagem do desenho técnico ao KV
+  (`python3 deploy/upload_tech_image.py`) e subir as mudanças ao GitHub
+  — deploy e upload só rodam no chat principal (ver §11). Worker em
+  107,2 KiB (gate 120 KiB) depois do `--minify` total — folga de ~13 KiB.
+  **Atenção na publicação:** o banco de produção ainda não tem a coluna
+  `proposals.public_token` — a migração é preguiçosa no Worker (primeira
+  criação de proposta ou primeiro acesso ao link público cria a coluna);
+  nenhum passo manual é necessário, mas confira o link público da
+  PROP-2026-0001 ao vivo depois do deploy.
 - Trocar as senhas iniciais `daniel`/`natan` (ver §14).
-- Domínio próprio `crm2.hyperview.com.br` (hoje é workers.dev).
-- Link público de proposta (o CRM 2.0 não tem rastreador público; os
-  links do CRM antigo não se aplicam).
+- Domínio próprio: `crm.expert360.com.br` já aponta para o Worker
+  (verificado 08/12/2026 — devolve o 401 do próprio CRM); o
+  `crm2.hyperview.com.br` ainda não existe.
 - Verificação mobile da página de Contratos (~390 px; desktop verificado).
   A lista de propostas foi redesenhada mobile-first em 08/12/2026
   (menu "•••", cabeçalho fixo, modal de PDF adaptado), mas a

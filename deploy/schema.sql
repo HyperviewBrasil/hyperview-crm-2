@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS proposals (
   event_location TEXT,
   event_description TEXT,
   valid_until TEXT,
+  public_token TEXT,
   created_at TEXT
 );
 
@@ -143,6 +144,7 @@ CREATE INDEX IF NOT EXISTS idx_fiscal_contract ON fiscal_documents(contract_id);
 -- Índices úteis
 CREATE INDEX IF NOT EXISTS idx_proposals_client_id ON proposals(client_id);
 CREATE INDEX IF NOT EXISTS idx_proposals_status ON proposals(status);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_proposals_public_token ON proposals(public_token);
 CREATE INDEX IF NOT EXISTS idx_contracts_proposal_id ON contracts(proposal_id);
 CREATE INDEX IF NOT EXISTS idx_contracts_status ON contracts(status);
 CREATE INDEX IF NOT EXISTS idx_payments_asaas_payment_id ON payments(asaas_payment_id);

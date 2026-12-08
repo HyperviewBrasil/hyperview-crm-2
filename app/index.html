@@ -1267,6 +1267,7 @@ async function proposalDetail(id){
       <button class="btn btn-ghost" onclick="go('proposals')">← Voltar</button>
       <button class="btn btn-primary" onclick="proposalForm('${p.id}')">Editar</button>
       <button class="btn btn-ghost" onclick="proposalPdfModal('${p.id}')">Ver PDF</button>
+      <button class="btn btn-ghost" onclick="copyPublicProposalLink('${p.id}')">Copiar link público</button>
       <button class="btn btn-ghost" onclick="downloadProposalPdf('${p.id}','${esc(p.code||"proposta")}')">Baixar PDF</button>
       ${p.status==="Aprovado"?`<button class="btn btn-accent2" onclick="createContractFromProposal('${p.id}')">Gerar contrato</button>`:""}
       <button class="btn btn-danger" onclick="archiveProposal('${p.id}')">Arquivar</button>
@@ -1340,7 +1341,7 @@ async function proposalPdfModal(id){
     <div class="pdf-actions">
       <button class="btn btn-ghost" onclick="downloadProposalPdf('${p.id}','${esc(code)}')">Baixar PDF</button>
       <button class="btn btn-primary" onclick="shareProposalWhatsApp('${p.id}')">WhatsApp</button>
-      <button class="btn btn-ghost" onclick="copyProposalPdfLink('${p.id}')">Copiar link</button>
+      <button class="btn btn-ghost" onclick="copyPublicProposalLink('${p.id}')">Copiar link público</button>
       <button class="btn btn-ghost" onclick="togglePdfEmailForm('${p.id}')">Enviar por e-mail</button>
     </div>
     <div id="pdf-email-form" style="display:none"></div>`);
@@ -1360,13 +1361,20 @@ async function proposalPdfModal(id){
 async function shareProposalWhatsApp(id){
   const{ p, cl }=await proposalClientFor(id);
   if(!p){toast("Proposta não encontrada.",false);return}
+  let link="";
+  try{const r=await api("/api/proposals/"+id+"/public-link");link=r&&r.url?r.url:""}catch(e){}
+  const text=proposalShareText(p,cl)+(link?"\n\nVer proposta: "+link:"");
   const phone=String(cl?.whatsapp||"").replace(/\D/g,"");
   const digits=phone?(phone.startsWith("55")?phone:"55"+phone):"";
-  window.open("https://wa.me/"+digits+"?text="+encodeURIComponent(proposalShareText(p,cl)),"_blank");
+  window.open("https://wa.me/"+digits+"?text="+encodeURIComponent(text),"_blank");
 }
-async function copyProposalPdfLink(id){
-  const url=location.origin+"/api/proposals/"+id+"/pdf";
-  const done=()=>toast("Link do PDF copiado. O link exige login no CRM para abrir.");
+async function copyPublicProposalLink(id){
+  let url="";
+  try{
+    const r=await api("/api/proposals/"+id+"/public-link");
+    url=r&&r.url?r.url:"";
+  }catch(e){toast("Não foi possível gerar o link público: "+(e.message||""),false);return}
+  const done=()=>toast("Link público copiado. Quem abrir vê a proposta sem precisar de login.");
   try{await navigator.clipboard.writeText(url);done()}
   catch(e){
     const t=document.createElement("textarea");t.value=url;document.body.appendChild(t);t.select();

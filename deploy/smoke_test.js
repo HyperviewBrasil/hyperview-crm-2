@@ -207,6 +207,50 @@ function eq(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
   const getArc = await call("GET", "/api/proposals/" + pArc.json.id, { token });
   check("proposta arquivada lê status Arquivado", getArc.status === 200 && getArc.json && getArc.json.status === "Arquivado", getArc.status + "");
 
+  // --- link público da proposta (GET /p/:token, /p/:token/pdf, /api/.../public-link)
+  const pPub = await call("POST", "/api/proposals", { token, body: { client_id: clientId, start_date: "2027-03-10", end_date: "2027-03-11", items: [{ product: "HyperTalk", days: 2, daily_rate: 12900 }], total_value: 25800 } });
+  check("proposta para link público criada", pPub.status === 201, pPub.status + "");
+  check("proposta criada já traz public_token", pPub.json && /^[0-9a-f]{32}$/.test(pPub.json.public_token || ""), String(pPub.json && pPub.json.public_token));
+  // Backfill: proposta antiga sem token ganha um ao pedir o link.
+  db.prepare("UPDATE proposals SET public_token = NULL WHERE id = ?").run(pPub.json.id);
+  const pubNoAuth = await call("GET", "/api/proposals/" + pPub.json.id + "/public-link");
+  check("public-link sem token → 401", pubNoAuth.status === 401);
+  const pub404 = await call("GET", "/api/proposals/id-inexistente/public-link", { token });
+  check("public-link proposta inexistente → 404", pub404.status === 404);
+  const pub = await call("GET", "/api/proposals/" + pPub.json.id + "/public-link", { token });
+  check("public-link 200 + url/pdf_url", pub.status === 200 && pub.json && typeof pub.json.url === "string" && pub.json.url.indexOf("/p/") !== -1 && typeof pub.json.pdf_url === "string" && pub.json.pdf_url.indexOf("/pdf") !== -1, pub.status + " " + pub.text.slice(0, 160));
+  const pubToken = pub.json.url.split("/p/")[1];
+  check("public-link token tem 32 hex (backfill)", /^[0-9a-f]{32}$/.test(pubToken || ""), pubToken);
+  const pubPage = await call("GET", "/p/" + pubToken);
+  check("página pública sem auth → 200 + código da proposta", pubPage.status === 200 && pubPage.text.indexOf(pPub.json.code) !== -1, pubPage.status + " " + pubPage.text.slice(0, 120));
+  check("página pública traz cliente e total", pubPage.text.indexOf("Teste SA") !== -1 && pubPage.text.indexOf("25.800,00") !== -1);
+  check("página pública traz pagamento 50/50", pubPage.text.indexOf("50%") !== -1);
+  check("página pública traz unifilas do contratante", pubPage.text.indexOf("contratante") !== -1);
+  check("página pública sem dados bancários", pubPage.text.indexOf("6637857-1") === -1 && pubPage.text.indexOf("DADOS BANC") === -1);
+  const pubPdf = await call("GET", "/p/" + pubToken + "/pdf");
+  check("PDF público sem auth → 200 + %PDF", pubPdf.status === 200 && pubPdf.text.indexOf("%PDF-1.4") === 0, pubPdf.status + " " + pubPdf.text.slice(0, 60));
+  const pubBad = await call("GET", "/p/00000000000000000000000000000000");
+  check("página pública token inválido → 404", pubBad.status === 404);
+  const pubBadPdf = await call("GET", "/p/00000000000000000000000000000000/pdf");
+  check("PDF público token inválido → 404", pubBadPdf.status === 404);
+  const regenNoAuth = await call("POST", "/api/proposals/" + pPub.json.id + "/public-link/regenerate");
+  check("regenerate sem token → 401", regenNoAuth.status === 401);
+  const regen404 = await call("POST", "/api/proposals/id-inexistente/public-link/regenerate", { token });
+  check("regenerate proposta inexistente → 404", regen404.status === 404);
+  const regen = await call("POST", "/api/proposals/" + pPub.json.id + "/public-link/regenerate", { token });
+  check("regenerate 200 + url nova", regen.status === 200 && regen.json && typeof regen.json.url === "string" && regen.json.url !== pub.json.url, regen.status + " " + regen.text.slice(0, 120));
+  const newToken = regen.json.url.split("/p/")[1];
+  const pubOld = await call("GET", "/p/" + pubToken);
+  check("token antigo após regenerate → 404", pubOld.status === 404);
+  const pubNew = await call("GET", "/p/" + newToken);
+  check("token novo após regenerate → 200", pubNew.status === 200 && pubNew.text.indexOf(pPub.json.code) !== -1, pubNew.status + "");
+  const delPub = await call("DELETE", "/api/proposals/" + pPub.json.id, { token });
+  check("arquiva proposta do link público", delPub.status === 200);
+  const pubArcPage = await call("GET", "/p/" + newToken);
+  check("página pública de arquivada → 404", pubArcPage.status === 404);
+  const pubArcPdf = await call("GET", "/p/" + newToken + "/pdf");
+  check("PDF público de arquivada → 404", pubArcPdf.status === 404);
+
   const c1 = await call("POST", "/api/contracts", { token, body: { client_id: clientId, proposal_id: p26.json.id, contract_value: 25800, tax_value: 900, status: "Concluído", items: [{ product: "HyperTalk", days: 2, daily_rate: 12900 }] } });
   const c2 = await call("POST", "/api/contracts", { token, body: { client_id: clientId, proposal_id: p27.json.id, contract_value: 25800, tax_value: 600, status: "Concluído", items: [{ product: "HyperTalk", days: 2, daily_rate: 12900 }] } });
   check("contratos criados com tax_value", c1.status === 201 && c2.status === 201, c1.status + "/" + c2.status + " " + (c1.text || "").slice(0, 120));
