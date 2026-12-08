@@ -624,66 +624,160 @@ async function loadPublicProposal(token) {
   return { proposal: normProposal(p), client: cl, settings: settings };
 }
 
+/* Especificações técnicas e observações do anexo da proposta — MESMO
+ * conteúdo da lista tabelada de hvProposalTechAnnex (lib/pdf.js). Se
+ * mudar aqui, mude lá também: página pública e PDF precisam ser iguais. */
+var HV_TECH_SPECS = [
+  ["Quantidade", "2 ventiladores holográficos"],
+  ["Diâmetro do ventilador", "Ø 100 cm"],
+  ["Hélice", "4 hastes com LEDs"],
+  ["Área útil de projeção", "179 cm (altura) × 80 cm (largura)"],
+  ["Suporte", "Alumínio, 140 cm de altura"],
+  ["Base", "Em cruz, 60 cm × 60 cm, nivelada e estável"],
+  ["Área livre (padrão)", "6 unifilas formando um hexágono; Ø interno ~160 cm e Ø externo ~185 cm"],
+  ["Com parede ao fundo", "4 unifilas (frontal e laterais); largura da área de isolamento ~160 cm"],
+  ["Consumo do projetor", "200W — 127V ou 220V (bivolt)"],
+  ["Alimentação elétrica", "Tomada a no máximo 1 metro do centro do projetor"],
+  ["Isolamento", "Unifilas por conta do contratante (cliente) — a Hyperview não fornece as unifilas"]
+];
+var HV_TECH_OBS = [
+  "As unifilas são fornecidas e instaladas pelo contratante (cliente) — a Hyperview não fornece as unifilas. Utilize 6 unifilas para instalação em área livre (formato hexagonal).",
+  "Utilize 4 unifilas quando houver parede no fundo, também por conta do contratante.",
+  "O projetor consome 200W e deve ser ligado em tomada de 127V ou 220V (bivolt).",
+  "Mantenha a tomada de alimentação a no máximo 1 metro do centro do projetor.",
+  "Respeite a área útil de projeção de 179 cm (altura) × 80 cm (largura).",
+  "A base em cruz deve estar nivelada e estável.",
+  "O suporte possui 140 cm de altura.",
+  "Recomenda-se sinalização de segurança da área de isolamento, conforme as normas do local do evento."
+];
+
 async function publicProposalPage(req, params, url) {
   var b = await loadPublicProposal(params.token);
   var m = hvBuildProposalModel(b.proposal, b.client, b.settings);
   var p = b.proposal;
+  /* Itens — mesmo modelo do PDF (name/qty/daily/total). A versão anterior
+   * da página usava it.product/it.quantity/it.daily_rate (campos que não
+   * existem no modelo) e renderizava "undefined" na tabela. */
   var rows = "";
   for (var i = 0; i < m.items.length; i++) {
     var it = m.items[i];
-    rows += "<tr><td>" + escHtml(it.product) + "</td><td class=\"c\">" + it.quantity + "</td><td class=\"r\">" + fmtBRL(it.daily_rate) + "</td><td class=\"r\">" + fmtBRL(it.total) + "</td></tr>";
+    rows += "<tr><td>" + escHtml(it.name) + "</td><td class=\"c\">" + it.qty + "</td><td class=\"r\">" + fmtBRL(it.daily) + "</td><td class=\"r\">" + fmtBRL(it.total) + "</td></tr>";
   }
-  if (!m.items.length) rows = "<tr><td colspan=\"4\" class=\"muted\">Sem itens.</td></tr>";
-  var summary = "<div class=\"row\"><span>Subtotal das diárias</span><b>" + fmtBRL(m.dailySubtotal) + "</b></div>";
-  if (num(m.displacement) > 0) summary += "<div class=\"row\"><span>Deslocamento técnico</span><b>" + fmtBRL(m.displacement) + "</b></div>";
-  if (num(m.production) > 0) summary += "<div class=\"row\"><span>Produção</span><b>" + fmtBRL(m.production) + "</b></div>";
-  if (num(m.discount) > 0) summary += "<div class=\"row\"><span>Desconto</span><b>− " + fmtBRL(m.discount) + "</b></div>";
-  summary += "<div class=\"row total\"><span>Valor total</span><b>" + fmtBRL(m.total) + "</b></div>";
-  summary += "<div class=\"split\"><div>50% na reserva<br><b>" + fmtBRL(m.parcel1) + "</b></div><div>50% até o dia anterior à montagem" + (m.secondDue ? " (" + hvFmtDate(m.secondDue) + ")" : "") + "<br><b>" + fmtBRL(m.parcel2) + "</b></div></div>";
+  var itemsHtml = m.items.length
+    ? "<div class=\"tblwrap\"><table><thead><tr><th>Descrição do Item</th><th class=\"c\">Qtd.</th><th class=\"r\">Valor Unit. (diária)</th><th class=\"r\">Subtotal (diária)</th></tr></thead><tbody>" + rows + "</tbody></table></div>"
+    : "<p>Conforme descrição do evento.</p>";
+  /* Resumo — mesmos rótulos e valores do PDF. */
+  var summary = "<div class=\"srow\"><span>Subtotal Itens (" + m.days + " diárias)</span><b>" + fmtBRL(m.dailySubtotal) + "</b></div>";
+  if (num(m.displacement) > 0) summary += "<div class=\"srow\"><span>Deslocamento técnico</span><b>" + fmtBRL(m.displacement) + "</b></div>";
+  if (num(m.production) > 0) summary += "<div class=\"srow\"><span>Produção</span><b>" + fmtBRL(m.production) + "</b></div>";
+  if (num(m.discount) > 0) summary += "<div class=\"srow\"><span>Desconto</span><b class=\"green\">- " + fmtBRL(m.discount) + "</b></div>";
+  summary += "<div class=\"srow total\"><span>VALOR TOTAL</span><b>" + fmtBRL(m.total) + "</b></div>";
+  var payTxt = "Pagamento: 50% do valor total (" + fmtBRL(m.parcel1) +
+    ") a título de sinal para reserva da data, e os 50% restantes (" + fmtBRL(m.parcel2) +
+    ") até o dia anterior à montagem do evento (" + hvFmtDate(m.secondDue) + ").";
+  var validity = m.validUntil
+    ? "Esta proposta é válida até <b>" + escHtml(m.validUntil) + "</b>."
+    : (m.validDays !== null && m.validDays !== undefined
+      ? "Esta proposta é válida por " + m.validDays + " dias a partir da emissão."
+      : "Validade: a combinar com a Hyperview.");
+  /* Desenho técnico: o JPEG do KV é servido pela rota pública
+   * /public/desenho-tecnico-hypertalk.jpg; sem a imagem no KV, a página
+   * mostra só uma nota (não quebra). */
+  var hasImg = false;
+  try { var imgBuf = await globalThis.CRM_KV.get("app/desenho-tecnico-hypertalk.jpg", "arrayBuffer"); hasImg = !!imgBuf; } catch (e) { hasImg = false; }
+  var annex = hasImg
+    ? "<figure><img src=\"/public/desenho-tecnico-hypertalk.jpg\" alt=\"Desenho técnico de montagem — Hypertalk\"><figcaption>Desenho técnico de montagem — Hypertalk (2 ventiladores, Ø 100 cm).</figcaption></figure>"
+    : "<p class=\"muted\">Desenho técnico de instalação disponível no PDF da proposta.</p>";
+  var specRows = "";
+  for (var s = 0; s < HV_TECH_SPECS.length; s++)
+    specRows += "<tr><td><b>" + escHtml(HV_TECH_SPECS[s][0]) + "</b></td><td>" + escHtml(HV_TECH_SPECS[s][1]) + "</td></tr>";
+  var obsLis = "";
+  for (var o = 0; o < HV_TECH_OBS.length; o++) obsLis += "<li>" + escHtml(HV_TECH_OBS[o]) + "</li>";
+  var pdfUrl = url.origin + "/p/" + escHtml(params.token) + "/pdf";
   var html = "<!DOCTYPE html><html lang=\"pt-BR\"><head><meta charset=\"utf-8\">"
     + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
     + "<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">"
     + "<link href=\"https://fonts.googleapis.com/css2?family=Zen+Dots&display=swap\" rel=\"stylesheet\">"
     + "<title>Proposta " + escHtml(m.propCode) + " — Hyperview</title>"
-    + "<style>body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#1f2937;background:#f3f4f6}"
-    + ".wrap{max-width:720px;margin:0 auto;padding:20px 16px 48px;background:#fff;min-height:100vh}"
-    + "header{border-bottom:2px solid #17233f;padding-bottom:12px;margin-bottom:16px}"
+    + "<style>body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#1f2937;background:#e5e7eb}"
+    + ".page{max-width:700px;margin:0 auto;padding:20px 16px 48px;background:#fff;min-height:100vh}"
+    + ".btn{display:block;background:#17233f;color:#fff;text-decoration:none;font-weight:700;font-size:15px;padding:13px 22px;border-radius:8px;text-align:center;margin:16px 0}"
+    + ".head-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}"
     + ".logo{font-family:\"Zen Dots\",sans-serif;font-size:26px;color:#17233f;letter-spacing:.02em}"
-    + ".logo small{display:block;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:10px;letter-spacing:3px;color:#6b7280;font-weight:700}"
-    + "h1{font-size:17px;margin:14px 0 2px;color:#17233f}"
-    + ".meta{color:#6b7280;font-size:13px}"
-    + "h2{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#6b7280;margin:22px 0 8px}"
-    + ".card{background:#f3f4f6;border-radius:10px;padding:14px 16px}"
-    + ".card .name{font-weight:700;font-size:16px}"
-    + ".card .line{font-size:13px;color:#4b5563;margin-top:4px}"
-    + "p{font-size:14px;line-height:1.55;margin:6px 0}"
+    + ".logo-sub{font-size:10px;letter-spacing:3px;color:#6b7280;font-weight:700;margin-top:2px}"
+    + ".head-right{text-align:right}"
+    + ".doc-title{font-weight:800;font-size:15px;color:#17233f}"
+    + ".doc-meta{font-size:12px;margin-top:4px}"
+    + ".rule{border:0;border-top:2px solid #17233f;margin:12px 0 8px}"
+    + ".co-line{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px}"
+    + ".co-line.muted{color:#6b7280;margin-top:2px}"
+    + ".client-card{background:#f4f4f5;border:1px solid #d4d4d8;border-radius:2px;padding:10px;margin-top:16px}"
+    + ".card-head{display:flex;justify-content:space-between;gap:8px;font-weight:800;font-size:13px;color:#0d0d0d;margin-bottom:8px}"
+    + ".card-head span:last-child{font-size:11px;color:#6b7280;letter-spacing:.5px}"
+    + ".cell{background:#fff;border:1px solid #e3e3e8;padding:8px 11px;margin-bottom:8px}"
+    + ".cell label{display:block;font-size:10px;font-weight:700;color:#6b7280;letter-spacing:.5px;margin-bottom:3px}"
+    + ".cell .name{font-weight:800;font-size:15px;text-transform:uppercase}"
+    + ".cell .val{font-size:14px}"
+    + ".cells-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}"
+    + "@media (max-width:480px){.cells-2{grid-template-columns:1fr}}"
+    + "h2.sec{background:#f4f4f5;border:1px solid #e3e3e8;padding:8px 10px;font-size:13px;font-weight:800;color:#0d0d0d;margin:22px 0 10px;letter-spacing:.3px}"
+    + ".project-box{background:#fafafa;border:1px solid #e3e3e8;padding:12px 16px}"
+    + ".project-box p{font-size:14px;line-height:1.55;margin:6px 0}"
+    + ".inner-rule{border:0;border-top:1px solid #e3e3e8;margin:10px 0}"
     + ".tblwrap{overflow-x:auto}"
     + "table{width:100%;border-collapse:collapse;font-size:13px}"
-    + "th{text-align:left;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#6b7280;border-bottom:1px solid #d1d5db;padding:6px 4px}"
-    + "td{border-bottom:1px solid #e5e7eb;padding:8px 4px}"
-    + ".c{text-align:center}.r{text-align:right}.muted{color:#6b7280}"
-    + ".row{display:flex;justify-content:space-between;font-size:14px;padding:6px 0;border-bottom:1px solid #e5e7eb}"
-    + ".row.total{font-size:16px;font-weight:800;color:#17233f;border-bottom:none;padding-top:10px}"
-    + ".split{display:flex;gap:12px;margin-top:14px}"
-    + ".split div{flex:1;background:#eff6ff;border-radius:8px;padding:10px 12px;font-size:13px;color:#1e3a5f}"
-    + ".btn{display:inline-block;margin-top:22px;background:#17233f;color:#fff;text-decoration:none;font-weight:700;font-size:15px;padding:12px 22px;border-radius:8px}"
+    + "th{text-align:left;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#6b7280;border-bottom:1px solid #d1d5db;padding:6px 4px;white-space:nowrap}"
+    + "td{border-bottom:1px solid #e5e7eb;padding:8px 4px;vertical-align:top}"
+    + "tbody tr:nth-child(even){background:#f9fafb}"
+    + ".c{text-align:center}.r{text-align:right}.muted{color:#6b7280}.green{color:#14803d}"
+    + ".summary{margin-top:10px}"
+    + "@media (min-width:560px){.summary{margin-left:8%}}"
+    + ".srow{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:6px 10px;border-bottom:1px solid #e5e7eb}"
+    + ".srow.total{background:#f4f4f5;border-top:1.5px solid #17233f;border-bottom:0;font-size:16px;font-weight:800;color:#17233f;padding:10px}"
+    + ".pay-box{background:#f4f4f5;border:1px solid #e3e3e8;padding:12px 16px 14px;margin-top:18px}"
+    + ".titlebar{background:#fff;border:1px solid #e3e3e8;padding:8px 10px;font-size:13px;font-weight:800;color:#0d0d0d;margin-bottom:10px}"
+    + ".pay-box p{font-size:14px;line-height:1.55;margin:6px 0}"
+    + ".obs{font-size:13px;margin:14px 0 4px}"
+    + ".validity{font-size:13px}"
+    + ".contact-line{font-size:13px;color:#6b7280}"
+    + "figure{margin:10px 0}"
+    + "figure img{display:block;max-width:100%;height:auto;margin:0 auto}"
+    + "figcaption{text-align:center;font-size:12px;color:#6b7280;margin-top:8px}"
+    + ".specs td:first-child{width:30%}"
+    + ".obs-box{background:#f4f4f5;border:1px solid #e3e3e8;padding:12px 16px 14px;margin-top:14px}"
+    + ".obs-box ul{margin:6px 0 0;padding-left:18px}"
+    + ".obs-box li{font-size:14px;line-height:1.55;margin-bottom:6px}"
     + "footer{margin-top:32px;border-top:1px solid #e5e7eb;padding-top:12px;font-size:12px;color:#6b7280;text-align:center}"
-    + "</style></head><body><div class=\"wrap\">"
-    + "<header><div class=\"logo\">hyperview<small>MARKETING E EVENTOS</small></div>"
-    + "<h1>Proposta Comercial " + escHtml(m.propCode) + "</h1>"
-    + "<div class=\"meta\">Emitida em " + hvFmtDate(m.emission) + " · Validade: " + escHtml(m.validUntil || "—") + "</div></header>"
-    + "<h2>Cliente</h2><div class=\"card\"><div class=\"name\">" + escHtml(m.client.name) + "</div>"
-    + "<div class=\"line\">" + escHtml(m.client.docLabel ? m.client.docLabel + ": " + m.client.doc : m.client.doc) + "</div>"
-    + "<div class=\"line\">A/C — Contato: " + escHtml(m.contactPerson) + "</div></div>"
-    + "<h2>Sobre o projeto</h2>"
+    + "</style></head><body><div class=\"page\">"
+    + "<a class=\"btn\" href=\"" + pdfUrl + "\">Baixar PDF da proposta</a>"
+    + "<header><div class=\"head-row\"><div><div class=\"logo\">hyperview</div><div class=\"logo-sub\">MARKETING E EVENTOS</div></div>"
+    + "<div class=\"head-right\"><div class=\"doc-title\">PROPOSTA COMERCIAL</div><div class=\"doc-meta\">CÓDIGO " + escHtml(m.propCode) + " &nbsp;·&nbsp; DATA " + hvFmtDate(m.emission) + "</div></div></div>"
+    + "<hr class=\"rule\">"
+    + "<div class=\"co-line\"><div><b>" + escHtml(m.company.name.toUpperCase()) + "</b> &nbsp;·&nbsp; CNPJ " + escHtml(m.company.cnpj) + "</div><div>" + escHtml(m.company.email) + "</div></div>"
+    + "<div class=\"co-line muted\"><div>Telefone: " + escHtml(m.company.phone) + "</div><div>" + escHtml(m.company.site) + "</div></div></header>"
+    + "<section class=\"client-card\"><div class=\"card-head\"><span>CLIENTE</span><span>DADOS DO CONTRATANTE</span></div>"
+    + "<div class=\"cell\"><label>NOME / RAZÃO SOCIAL</label><div class=\"name\">" + escHtml(m.client.name) + "</div></div>"
+    + "<div class=\"cells-2\"><div class=\"cell\"><label>" + escHtml(m.client.docLabel || "CNPJ") + "</label><div class=\"val\">" + escHtml(m.client.doc || "—") + "</div></div>"
+    + "<div class=\"cell\"><label>A/C — CONTATO</label><div class=\"val\">" + escHtml(m.contactPerson) + "</div></div></div></section>"
+    + "<h2 class=\"sec\">SOBRE O PROJETO</h2>"
+    + "<div class=\"project-box\">"
     + (m.eventDesc ? "<p>" + escHtml(m.eventDesc) + "</p>" : "")
+    + "<hr class=\"inner-rule\">"
     + "<p><b>Local:</b> " + escHtml(m.venue) + "</p>"
-    + "<p><b>Período:</b> " + fmtDateBR(p.start_date) + " a " + fmtDateBR(p.end_date) + " (" + m.days + " diária(s))</p>"
-    + "<h2>Itens</h2><div class=\"tblwrap\"><table><thead><tr><th>Produto</th><th class=\"c\">Qtd</th><th class=\"r\">Diária</th><th class=\"r\">Subtotal</th></tr></thead><tbody>" + rows + "</tbody></table></div>"
-    + "<h2>Resumo</h2>" + summary
-    + "<h2>Pagamento</h2><p>50% do valor total a título de sinal para reserva da data, e os 50% restantes até o dia anterior à montagem do evento.</p>"
-    + "<p class=\"muted\">O isolamento do projetor (unifilas) é por conta do contratante — a Hyperview não fornece nem instala as unifilas.</p>"
-    + "<a class=\"btn\" href=\"" + url.origin + "/p/" + escHtml(params.token) + "/pdf\">Baixar PDF da proposta</a>"
+    + "<p><b>Período:</b> " + hvFmtDate(m.startDate) + " a " + hvFmtDate(m.endDate) + " — " + m.days + " diárias</p></div>"
+    + "<h2 class=\"sec\">DETALHES DO INVESTIMENTO</h2>" + itemsHtml
+    + "<div class=\"summary\">" + summary + "</div>"
+    + "<div class=\"pay-box\"><div class=\"titlebar\">CONDIÇÕES DE PAGAMENTO</div>"
+    + "<p>" + escHtml(payTxt) + "</p>"
+    + "<p><b>Formas de pagamento:</b> PIX, fatura de locação ou cartão de crédito.</p></div>"
+    + "<p class=\"obs\">Observação: as unifilas de isolamento do equipamento são por conta do contratante (cliente), que as fornece e instala — a Hyperview não fornece unifilas.</p>"
+    + "<p class=\"validity\">" + validity + "</p>"
+    + "<p class=\"contact-line\">" + escHtml(m.company.email) + " | " + escHtml(m.company.phone) + "</p>"
+    + "<h2 class=\"sec\">ANEXO — DESENHO TÉCNICO DE INSTALAÇÃO DO HYPERTALK</h2>" + annex
+    + "<h2 class=\"sec\">ESPECIFICAÇÕES TÉCNICAS — HYPERTALK</h2>"
+    + "<div class=\"tblwrap\"><table class=\"specs\"><thead><tr><th>Item</th><th>Descrição</th></tr></thead><tbody>" + specRows + "</tbody></table></div>"
+    + "<div class=\"obs-box\"><div class=\"titlebar\">OBSERVAÇÕES IMPORTANTES</div><ul>" + obsLis + "</ul></div>"
+    + "<a class=\"btn\" href=\"" + pdfUrl + "\">Baixar PDF da proposta</a>"
     + "<footer>Hyperview Marketing e Eventos · CNPJ 49.904.720/0001-70<br>contato@hyperview.com.br · (21) 98729-6134 · www.hyperview.com.br</footer>"
     + "</div></body></html>";
   return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
@@ -699,6 +793,21 @@ async function publicProposalPdf(req, params) {
       "Cache-Control": "no-store",
     },
   });
+}
+
+/* Desenho técnico do HyperTalk (JPEG do KV, mesma imagem do anexo do
+ * PDF) servido para a página pública — sem auth, sem embutir base64 na
+ * página. Sem a imagem no KV, 404 (a página mostra uma nota). */
+async function publicTechImage() {
+  try {
+    var buf = await globalThis.CRM_KV.get("app/desenho-tecnico-hypertalk.jpg", "arrayBuffer");
+    if (!buf) return j({ error: "Imagem não encontrada" }, 404);
+    return new Response(new Uint8Array(buf), {
+      headers: { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=3600" },
+    });
+  } catch (e) {
+    return j({ error: "Imagem não encontrada" }, 404);
+  }
 }
 
 function publicLinkUrls(url, token) {
@@ -1671,6 +1780,9 @@ async function handle(request) {
     return new Response(null, { status: 204, headers: corsHeaders(request, url) });
   }
   try {
+    if (path === "/public/desenho-tecnico-hypertalk.jpg" && request.method === "GET") {
+      return withCors(await publicTechImage(), request, url);
+    }
     if (path.startsWith("/p/")) {
       if (request.method === "GET") {
         var mPdf = match(path, "/p/:token/pdf");

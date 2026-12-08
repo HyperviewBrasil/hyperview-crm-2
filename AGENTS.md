@@ -146,11 +146,25 @@ webhooks/                  ← receptores de webhook (Workers separados)
   token aleatório de 32 hex por proposta (`proposals.public_token`,
   gerado na criação e por backfill ao pedir o link; coluna no
   `schema.sql` + migração preguiçosa no Worker — ALTER tolerante a
-  "duplicate column", uma vez por isolado). A página pública é
-  mobile-first (marca Hyperview, código, cliente, evento, itens, total,
-  pagamento 50/50, validade, botão "Baixar PDF", sem dados bancários e
-  sem detalhar custos de viagem); o PDF é o mesmo gerador do template
-  aprovado (3 páginas). Token desconhecido ou proposta Arquivada → 404.
+  "duplicate column", uma vez por isolado). **A página pública espelha o
+  template aprovado do PDF (§10), seção por seção, na mesma ordem:**
+  cabeçalho clean (logo em Zen Dots + `PROPOSTA COMERCIAL` com código e
+  data, régua, dados fixos da empresa), card do cliente (único card,
+  cinza), `SOBRE O PROJETO` (Local e Período no rodapé),
+  `DETALHES DO INVESTIMENTO` (tabela + resumo à direita com
+  `VALOR TOTAL`), caixa `CONDIÇÕES DE PAGAMENTO` (texto padrão 50/50),
+  observação das unifilas, validade, contato, anexo com a **imagem
+  oficial do desenho técnico** (servida por
+  `GET /public/desenho-tecnico-hypertalk.jpg`, sem auth, direto do KV —
+  sem ela, a página mostra só uma nota), `ESPECIFICAÇÕES TÉCNICAS` (11
+  itens) e `OBSERVAÇÕES IMPORTANTES` (8 bullets). Botão "Baixar PDF" no
+  topo e no fim; mobile-first (tabelas com rolagem horizontal, card do
+  cliente empilha no celular). Usa o mesmo `hvBuildProposalModel` do
+  PDF — valores idênticos; sem dados bancários e sem detalhar custos de
+  viagem. **Armadilha corrigida em 08/12/2026:** a primeira versão da
+  página usava `it.product/it.quantity/it.daily_rate` (campos que não
+  existem no modelo — o modelo tem `name/qty/daily/total`) e
+  renderizava "undefined" na tabela de itens.
   Rotas autenticadas: `GET /api/proposals/:id/public-link` devolve
   `{url, pdf_url}` (gera o token se faltar) e
   `POST /api/proposals/:id/public-link/regenerate` gera um token novo
@@ -246,6 +260,7 @@ GET  /api/proposals | POST /api/proposals | GET/PUT/DELETE /api/proposals/:id
 GET  /api/proposals/:id/pdf | POST /api/proposals/:id/send-email
 GET  /api/proposals/:id/public-link | POST /api/proposals/:id/public-link/regenerate
 GET  /p/:token (página pública da proposta, sem auth) | GET /p/:token/pdf (PDF público, sem auth)
+GET  /public/desenho-tecnico-hypertalk.jpg (JPEG do desenho técnico do KV, sem auth; 404 sem a imagem no KV)
 GET  /api/contracts | POST /api/contracts | GET/PUT/DELETE /api/contracts/:id
 GET  /api/contracts/:id/pdf | GET /api/contracts/:id/preview
 POST /api/contracts/:id/send-signature
@@ -467,9 +482,10 @@ no Asaas (D & E Camisaria Ltda e dois "TESTE CRM 2.0 - APAGAR").
   `esbuild --minify` (desde 08/12/2026 — antes era só
   `--minify-whitespace`; a troca foi validada com o smoke test 96/96 e
   liberou ~21 KiB: 122.593 → 100.744 bytes). Em 08/12/2026 o Worker
-  estava em **107,2 KiB** (109.733 bytes) com o endpoint de e-mail e o
-  link público — folga de ~13 KiB até o gate. Se estourar, a saída é remover código
-  ou comprimir mais, nunca "dar um jeito" subindo em pedaços pelo CLI.
+  estava em **113,3 KiB** (115.985 bytes) com o endpoint de e-mail, o
+  link público e a página pública redesenhada — folga de ~7 KiB até o
+  gate. Se estourar, a saída é remover código ou comprimir mais, nunca
+  "dar um jeito" subindo em pedaços pelo CLI.
 - **O código vai dentro de um template literal (crases)** no snippet JS
   passado ao CLI — aspas e quebras de linha não precisam de escape dentro
   de crases, o que economiza ~6 KiB de argv. O builder escapa `\`, `` ` ``
@@ -506,13 +522,18 @@ no Asaas (D & E Camisaria Ltda e dois "TESTE CRM 2.0 - APAGAR").
 
 ## 12. Testes
 
-- `node deploy/smoke_test.js` — **118 testes, todos precisam passar**
+- `node deploy/smoke_test.js` — **130 testes, todos precisam passar**
   antes do deploy. Cobre rotas, PDFs, webhooks (incl. eventos de cliente),
   reconciliação de exclusão/restauração, auth do endpoint admin, sync
   manual, envio de e-mail da proposta (503 sem SEB, 400/404/401, anexo
   PDF), arquivamento de proposta e **link público** (página e PDF sem
   auth, token inválido → 404, arquivada → 404, regenerate invalida o
-  token antigo, backfill de proposta sem token). O `ALTER TABLE clients ADD COLUMN deleted_at` do teste é
+  token antigo, backfill de proposta sem token, **página espelhando o
+  template do PDF** — seções na ordem, item com nome certo e sem
+  "undefined", pagamento 50/50 com texto padrão, validade,
+  especificações, Baixar PDF no topo e no fim — e **rota pública da
+  imagem**: 200 + image/jpeg com o JPEG do KV, 404 sem ele, nota na
+  página quando falta a imagem). O `ALTER TABLE clients ADD COLUMN deleted_at` do teste é
   tolerante (roda mesmo se a coluna já existir).
 - `node deploy/worker.test.mjs` — testes unitários do Worker.
 - **Teste ao vivo depois do deploy:** crie uma proposta de teste, baixe
@@ -598,32 +619,33 @@ clientes por reconciliação a cada 5 min (cron `sync-clientes-asaas`);
 sync manual; consulta de CNPJ; acerto entre sócios; faturas/NFS-e com a
 regra de 2027.
 
-**Pronto e testado localmente (08/12/2026, noite — ainda NÃO publicado):**
-redesign da lista de propostas (mobile-first, cabeçalho fixo, ações
-rápidas por linha, menu "•••" no mobile), modal do PDF com WhatsApp /
-copiar link público / e-mail, o endpoint
-`POST /api/proposals/:id/send-email` (Cloudflare Email Sending, binding
-SEB) e o **link público da proposta** (`GET /p/:token` e
-`GET /p/:token/pdf`, sem auth; token de 32 hex em
-`proposals.public_token` com migração preguiçosa no Worker; WhatsApp
-passa a incluir o link público). Build **109.733 bytes (107,2 KiB)**,
-`smoke_test.js` **118/118 PASS** (+22 testes do link público), sintaxe do
-frontend (7 blocos `<script>`) OK e validação ponta a ponta do Worker
-construído servindo o frontend novo no KV (17/17 — login, criação de
-proposta num banco SEM a coluna `public_token`, página e PDF públicos
-sem auth, 401 da rota autenticada). **Falta publicar o Worker + subir o
-frontend ao KV (chat principal) e subir tudo ao GitHub. E-mail real
-ainda NÃO funciona: faltam Workers Paid, o binding SEB e o domínio
-remetente onboardado (ver §8).**
+**Página pública redesenhada (08/12/2026, noite — testada localmente,
+ainda NÃO publicada):** `GET /p/:token` agora espelha o template
+aprovado do PDF (§10), seção por seção, na mesma ordem — cabeçalho
+clean, card do cliente, SOBRE O PROJETO, itens + resumo, pagamento
+50/50, unifilas, validade, anexo com a imagem oficial do desenho
+técnico (rota pública `GET /public/desenho-tecnico-hypertalk.jpg`, sem
+auth, direto do KV; sem a imagem, a página mostra só uma nota) e as
+especificações + observações. Usa o mesmo `hvBuildProposalModel` do
+PDF. Corrigido um bug da primeira versão da página: a tabela de itens
+renderizava "undefined" (usava `it.product/it.quantity/it.daily_rate`,
+que não existem no modelo). Build **115.985 bytes (113,3 KiB)**,
+`smoke_test.js` **130/130 PASS** (+12 testes: ordem das seções,
+item com nome, imagem 200/404, PDF público intacto) e validação ponta
+a ponta com proposta espelhando a Greenew (R$ 32.040,00) — 14/14
+checagens, página + imagem + PDF. **Falta publicar o Worker (chat
+principal) — o frontend não muda. E-mail real ainda NÃO funciona:
+faltam Workers Paid, o binding SEB e o domínio remetente onboardado
+(ver §8).**
 
 **Pendente / roadmap:**
 
 - Publicar o Worker com o template aprovado da proposta (§10), o
-  endpoint de e-mail, o link público e o frontend redesenhado, subir a
-  imagem do desenho técnico ao KV
+  endpoint de e-mail, o link público, a página pública redesenhada e o
+  frontend redesenhado, subir a imagem do desenho técnico ao KV
   (`python3 deploy/upload_tech_image.py`) e subir as mudanças ao GitHub
   — deploy e upload só rodam no chat principal (ver §11). Worker em
-  107,2 KiB (gate 120 KiB) depois do `--minify` total — folga de ~13 KiB.
+  113,3 KiB (gate 120 KiB) depois do `--minify` total — folga de ~7 KiB.
   **Atenção na publicação:** o banco de produção ainda não tem a coluna
   `proposals.public_token` — a migração é preguiçosa no Worker (primeira
   criação de proposta ou primeiro acesso ao link público cria a coluna);

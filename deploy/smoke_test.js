@@ -89,7 +89,9 @@ async function call(method, p, { token, admin, body, headers } = {}) {
   const text = await resp.text();
   let json = null;
   try { json = JSON.parse(text); } catch (e) { /* não-JSON (ex.: PDF) */ }
-  return { status: resp.status, json, text };
+  const respHeaders = {};
+  resp.headers.forEach((v, k) => { respHeaders[k] = v; });
+  return { status: resp.status, json, text, headers: respHeaders };
 }
 
 let pass = 0, fail = 0;
@@ -227,6 +229,29 @@ function eq(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
   check("página pública traz pagamento 50/50", pubPage.text.indexOf("50%") !== -1);
   check("página pública traz unifilas do contratante", pubPage.text.indexOf("contratante") !== -1);
   check("página pública sem dados bancários", pubPage.text.indexOf("6637857-1") === -1 && pubPage.text.indexOf("DADOS BANC") === -1);
+  // Página pública espelha o template do PDF (§10): seções na mesma ordem.
+  const secOrder = ["PROPOSTA COMERCIAL", "DADOS DO CONTRATANTE", "SOBRE O PROJETO", "DETALHES DO INVESTIMENTO", "VALOR TOTAL", "CONDIÇÕES DE PAGAMENTO", "ANEXO — DESENHO TÉCNICO", "ESPECIFICAÇÕES TÉCNICAS", "OBSERVAÇÕES IMPORTANTES"];
+  let secOk = true, lastIdx = -1;
+  for (const s of secOrder) { const i = pubPage.text.indexOf(s); if (i === -1 || i < lastIdx) { secOk = false; break; } lastIdx = i; }
+  check("página pública tem as seções do template na ordem do PDF", secOk);
+  check("página pública traz cabeçalho clean (código + data + empresa)", pubPage.text.indexOf("CÓDIGO " + pPub.json.code) !== -1 && pubPage.text.indexOf("HYPERVIEW MARKETING E EVENTOS") !== -1 && pubPage.text.indexOf("CNPJ 49.904.720/0001-70") !== -1);
+  check("página pública traz card do cliente (nome/CNPJ/A/C)", pubPage.text.indexOf("NOME / RAZÃO SOCIAL") !== -1 && pubPage.text.indexOf("12.345.678/0001-99") !== -1 && pubPage.text.indexOf("A/C — CONTATO") !== -1);
+  check("página pública traz item da proposta (sem undefined)", pubPage.text.indexOf("HyperTalk") !== -1 && pubPage.text.indexOf("undefined") === -1, pubPage.text.slice(0, 300));
+  check("página pública traz pagamento 50/50 com texto padrão", pubPage.text.indexOf("a título de sinal para reserva da data") !== -1 && pubPage.text.indexOf("Formas de pagamento:") !== -1);
+  check("página pública traz validade", pubPage.text.indexOf("Validade: a combinar com a Hyperview.") !== -1);
+  check("página pública traz especificações do HyperTalk", pubPage.text.indexOf("Ø 100 cm") !== -1 && pubPage.text.indexOf("200W") !== -1 && pubPage.text.indexOf("140 cm") !== -1);
+  check("página pública tem Baixar PDF no topo e no fim", pubPage.text.split("Baixar PDF da proposta").length - 1 >= 2);
+  check("página pública sem imagem no KV mostra nota (sem <img>)", pubPage.text.indexOf("Desenho técnico de instalação disponível no PDF") !== -1 && pubPage.text.indexOf("/public/desenho-tecnico-hypertalk.jpg") === -1);
+  // Imagem do desenho: rota pública serve o JPEG do KV; sem ele, 404.
+  const techJpgPub = fs.readFileSync(path.join(BASE, "..", "your_files", "template-proposta-crm-2", ".src", "media", "desenho-tecnico-hypertalk.jpg"));
+  kvStore.set("app/desenho-tecnico-hypertalk.jpg", techJpgPub);
+  const pubPageImg = await call("GET", "/p/" + pubToken);
+  check("página pública com imagem no KV traz <img> do desenho", pubPageImg.text.indexOf("<img src=\"/public/desenho-tecnico-hypertalk.jpg\"") !== -1);
+  const pubImg = await call("GET", "/public/desenho-tecnico-hypertalk.jpg");
+  check("rota pública da imagem → 200 + image/jpeg + JPEG grande", pubImg.status === 200 && pubImg.headers && pubImg.headers["content-type"] === "image/jpeg" && pubImg.text.length > 100000, pubImg.status + " " + (pubImg.headers && pubImg.headers["content-type"]) + " len=" + pubImg.text.length);
+  kvStore.delete("app/desenho-tecnico-hypertalk.jpg");
+  const pubImg404 = await call("GET", "/public/desenho-tecnico-hypertalk.jpg");
+  check("rota pública da imagem sem o arquivo no KV → 404", pubImg404.status === 404);
   const pubPdf = await call("GET", "/p/" + pubToken + "/pdf");
   check("PDF público sem auth → 200 + %PDF", pubPdf.status === 200 && pubPdf.text.indexOf("%PDF-1.4") === 0, pubPdf.status + " " + pubPdf.text.slice(0, 60));
   const pubBad = await call("GET", "/p/00000000000000000000000000000000");
